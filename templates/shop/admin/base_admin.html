@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+    <meta name="theme-color" content="#667eea">
+    <title>{% block title %}Shop Admin - ElectroShop{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            background-color: #f4f6f9;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow-x: hidden;
+        }
+        
+        /* Sidebar Styles */
+        .sidebar {
+            position: fixed;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 260px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            transition: all 0.3s ease;
+            z-index: 1000;
+            overflow-y: auto;
+            box-shadow: 2px 0 10px rgba(0,0,0,0.1);
+        }
+        
+        /* When sidebar is closed on mobile */
+        .sidebar.closed {
+            left: -260px;
+        }
+        
+        /* Main content */
+        .main-content {
+            margin-left: 260px;
+            transition: all 0.3s ease;
+            min-height: 100vh;
+        }
+        
+        .main-content.expanded {
+            margin-left: 0;
+        }
+        
+        /* Top Bar */
+        .top-bar {
+            background: white;
+            padding: 12px 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 999;
+        }
+        
+        /* Toggle Button (Hamburger) */
+        .toggle-btn {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: #333;
+            padding: 5px 10px;
+            border-radius: 5px;
+            transition: all 0.3s;
+        }
+        
+        .toggle-btn:hover {
+            background: #e0e0e0;
+        }
+        
+        /* Sidebar Brand */
+        .sidebar-brand {
+            padding: 20px;
+            text-align: center;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            margin-bottom: 20px;
+        }
+        
+        .sidebar-brand h4 {
+            margin: 0;
+            font-size: 1.3rem;
+        }
+        
+        .sidebar-brand small {
+            font-size: 0.75rem;
+            opacity: 0.8;
+        }
+        
+        /* Sidebar Navigation */
+        .sidebar-nav {
+            padding: 0 10px;
+        }
+        
+        .sidebar-nav .nav-item {
+            list-style: none;
+            margin-bottom: 5px;
+        }
+        
+        .sidebar-nav .nav-link {
+            color: white;
+            text-decoration: none;
+            padding: 12px 15px;
+            display: flex;
+            align-items: center;
+            border-radius: 8px;
+            transition: all 0.3s;
+        }
+        
+        .sidebar-nav .nav-link:hover {
+            background: rgba(255,255,255,0.1);
+            transform: translateX(5px);
+        }
+        
+        .sidebar-nav .nav-link.active {
+            background: rgba(255,255,255,0.2);
+        }
+        
+        .sidebar-nav .nav-link i {
+            width: 25px;
+            margin-right: 10px;
+            font-size: 1.1rem;
+        }
+        
+        .sidebar-nav .nav-link span {
+            font-size: 0.9rem;
+        }
+        
+        /* Divider */
+        .sidebar-divider {
+            height: 1px;
+            background: rgba(255,255,255,0.1);
+            margin: 15px 0;
+        }
+        
+        /* Content Area */
+        .content-area {
+            padding: 20px;
+        }
+        
+        /* Overlay for mobile when sidebar is open */
+        .sidebar-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 999;
+            display: none;
+        }
+        
+        .sidebar-overlay.active {
+            display: block;
+        }
+        
+        /* Responsive */
+        @media (max-width: 768px) {
+            .sidebar {
+                width: 280px;
+                left: -280px;
+            }
+            
+            .sidebar.open {
+                left: 0;
+            }
+            
+            .main-content {
+                margin-left: 0;
+            }
+            
+            .top-bar {
+                padding: 10px 15px;
+            }
+            
+            .content-area {
+                padding: 15px;
+            }
+            
+            .sidebar-brand h4 {
+                font-size: 1.1rem;
+            }
+        }
+        
+        /* Desktop styles */
+        @media (min-width: 769px) {
+            .sidebar {
+                left: 0;
+            }
+            
+            .sidebar.closed {
+                left: -260px;
+            }
+            
+            .main-content {
+                margin-left: 260px;
+            }
+            
+            .main-content.sidebar-closed {
+                margin-left: 0;
+            }
+            
+            .toggle-btn.desktop-toggle {
+                display: inline-block;
+            }
+        }
+        
+        /* Cards */
+        .stat-card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            transition: transform 0.3s;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+        
+        /* Scrollbar */
+        .sidebar::-webkit-scrollbar {
+            width: 5px;
+        }
+        
+        .sidebar::-webkit-scrollbar-track {
+            background: rgba(255,255,255,0.1);
+        }
+        
+        .sidebar::-webkit-scrollbar-thumb {
+            background: rgba(255,255,255,0.3);
+            border-radius: 5px;
+        }
+        
+        /* User Info */
+        .user-info {
+            padding: 15px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            margin-bottom: 15px;
+        }
+        
+        .user-info i {
+            font-size: 2rem;
+            margin-bottom: 5px;
+        }
+        
+        /* Badge styles */
+        .badge-pending { background: #ffc107; color: #000; padding: 3px 8px; border-radius: 4px; font-size: 0.75rem; }
+        .badge-processing { background: #17a2b8; color: #fff; padding: 3px 8px; border-radius: 4px; font-size: 0.75rem; }
+        .badge-shipped { background: #007bff; color: #fff; padding: 3px 8px; border-radius: 4px; font-size: 0.75rem; }
+        .badge-delivered { background: #28a745; color: #fff; padding: 3px 8px; border-radius: 4px; font-size: 0.75rem; }
+        .badge-cancelled { background: #dc3545; color: #fff; padding: 3px 8px; border-radius: 4px; font-size: 0.75rem; }
+        .badge-completed { background: #28a745; color: #fff; padding: 3px 8px; border-radius: 4px; font-size: 0.75rem; }
+        .badge-in_progress { background: #17a2b8; color: #fff; padding: 3px 8px; border-radius: 4px; font-size: 0.75rem; }
+        
+        /* Table responsive */
+        .table-container {
+            background: white;
+            border-radius: 10px;
+            padding: 15px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            overflow-x: auto;
+        }
+        
+        /* Button sizes for mobile */
+        @media (max-width: 768px) {
+            .btn-sm {
+                padding: 6px 10px;
+                font-size: 0.75rem;
+            }
+            .stat-card h3 {
+                font-size: 1.3rem;
+            }
+            .table th, .table td {
+                font-size: 0.8rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Overlay for mobile -->
+    <div id="sidebarOverlay" class="sidebar-overlay" onclick="closeSidebar()"></div>
+    
+    <!-- Sidebar -->
+    <div id="sidebar" class="sidebar">
+        <div class="sidebar-brand">
+            <i class="fas fa-store fa-2x mb-2"></i>
+            <h4>ElectroShop Admin</h4>
+            <small>Store Management System</small>
+        </div>
+        
+        <div class="user-info text-center">
+            <i class="fas fa-user-circle"></i>
+            <div class="mt-1">
+                <strong>{{ user.username }}</strong>
+                <br>
+                <small>Store Manager</small>
+            </div>
+        </div>
+        
+        <div class="sidebar-nav">
+            <div class="nav-item">
+                <a class="nav-link {% if request.resolver_match.url_name == 'admin_dashboard' %}active{% endif %}" href="{% url 'admin_dashboard' %}">
+                    <i class="fas fa-tachometer-alt"></i>
+                    <span>Dashboard</span>
+                </a>
+            </div>
+            <div class="nav-item">
+                <a class="nav-link {% if 'products' in request.path %}active{% endif %}" href="{% url 'admin_products' %}">
+                    <i class="fas fa-box"></i>
+                    <span>Products</span>
+                </a>
+            </div>
+            <div class="nav-item">
+                <a class="nav-link {% if 'categories' in request.path %}active{% endif %}" href="{% url 'admin_categories' %}">
+                    <i class="fas fa-tags"></i>
+                    <span>Categories</span>
+                </a>
+            </div>
+            <div class="nav-item">
+                <a class="nav-link {% if 'orders' in request.path %}active{% endif %}" href="{% url 'admin_orders' %}">
+                    <i class="fas fa-shopping-cart"></i>
+                    <span>Orders</span>
+                </a>
+            </div>
+            <div class="nav-item">
+                <a class="nav-link {% if 'repairs' in request.path %}active{% endif %}" href="{% url 'admin_repairs' %}">
+                    <i class="fas fa-tools"></i>
+                    <span>Repairs</span>
+                </a>
+            </div>
+            
+            <div class="sidebar-divider"></div>
+            
+            <div class="nav-item">
+                <a class="nav-link" href="{% url 'home' %}" target="_blank">
+                    <i class="fas fa-globe"></i>
+                    <span>View Website</span>
+                </a>
+            </div>
+            <div class="nav-item">
+                <a class="nav-link" href="{% url 'logout' %}">
+                    <i class="fas fa-sign-out-alt"></i>
+                    <span>Logout</span>
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Main Content -->
+    <div id="mainContent" class="main-content">
+        <div class="top-bar">
+            <div>
+                <button id="toggleSidebarBtn" class="toggle-btn" onclick="toggleSidebar()">
+                    <i class="fas fa-bars"></i>
+                </button>
+                <span class="ms-2 d-none d-md-inline">
+                    <i class="fas fa-chart-line"></i> Admin Panel
+                </span>
+            </div>
+            <div>
+                <small class="text-muted">
+                    <i class="fas fa-calendar-alt"></i> 
+                    <span id="currentDate"></span>
+                </small>
+            </div>
+        </div>
+        
+        <div class="content-area">
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="alert alert-{{ message.tags }} alert-dismissible fade show">
+                        <i class="fas fa-{% if message.tags == 'success' %}check-circle{% elif message.tags == 'error' %}exclamation-circle{% else %}info-circle{% endif %}"></i>
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+            
+            {% block admin_content %}{% endblock %}
+        </div>
+    </div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Check if sidebar state is saved in localStorage
+        const sidebar = document.getElementById('sidebar');
+        const mainContent = document.getElementById('mainContent');
+        const isMobile = window.innerWidth <= 768;
+        
+        // Load saved sidebar state
+        if (localStorage.getItem('sidebarClosed') === 'true' && !isMobile) {
+            sidebar.classList.add('closed');
+            mainContent.classList.add('sidebar-closed');
+        }
+        
+        // Toggle sidebar function
+        function toggleSidebar() {
+            const isMobileScreen = window.innerWidth <= 768;
+            
+            if (isMobileScreen) {
+                // Mobile: toggle open/close class
+                sidebar.classList.toggle('open');
+                document.getElementById('sidebarOverlay').classList.toggle('active');
+            } else {
+                // Desktop: toggle closed class
+                sidebar.classList.toggle('closed');
+                mainContent.classList.toggle('sidebar-closed');
+                // Save state
+                localStorage.setItem('sidebarClosed', sidebar.classList.contains('closed'));
+            }
+        }
+        
+        // Close sidebar function (for mobile overlay)
+        function closeSidebar() {
+            sidebar.classList.remove('open');
+            document.getElementById('sidebarOverlay').classList.remove('active');
+        }
+        
+        // Handle window resize
+        window.addEventListener('resize', function() {
+            const isMobileScreen = window.innerWidth <= 768;
+            
+            if (isMobileScreen) {
+                sidebar.classList.remove('closed');
+                sidebar.classList.remove('open');
+                mainContent.classList.remove('sidebar-closed');
+            } else {
+                const savedState = localStorage.getItem('sidebarClosed') === 'true';
+                if (savedState) {
+                    sidebar.classList.add('closed');
+                    mainContent.classList.add('sidebar-closed');
+                } else {
+                    sidebar.classList.remove('closed');
+                    mainContent.classList.remove('sidebar-closed');
+                }
+            }
+        });
+        
+        // Display current date
+        const today = new Date();
+        const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+        document.getElementById('currentDate').innerText = today.toLocaleDateString('en-US', options);
+        
+        // Auto hide alerts after 3 seconds
+        setTimeout(function() {
+            let alerts = document.querySelectorAll('.alert');
+            alerts.forEach(function(alert) {
+                let bsAlert = new bootstrap.Alert(alert);
+                bsAlert.close();
+            });
+        }, 3000);
+    </script>
+</body>
+</html>

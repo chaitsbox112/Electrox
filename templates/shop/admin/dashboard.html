@@ -1,0 +1,579 @@
+{% extends 'shop/admin/base_admin.html' %}
+
+{% block admin_content %}
+<style>
+    .chart-container {
+        background: white;
+        border-radius: 10px;
+        padding: 20px;
+        margin-bottom: 20px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    .stat-card {
+        background: white;
+        border-radius: 10px;
+        padding: 20px;
+        margin-bottom: 20px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        transition: transform 0.3s;
+    }
+    .stat-card:hover {
+        transform: translateY(-5px);
+    }
+    .growth-positive { color: #28a745; }
+    .growth-negative { color: #dc3545; }
+    .stat-icon {
+        font-size: 2rem;
+        float: right;
+        opacity: 0.5;
+    }
+    
+    /* Period Selector Styles - Improved */
+    .period-section {
+        background: white;
+        border-radius: 10px;
+        padding: 15px 20px;
+        margin-bottom: 25px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    
+    .period-title {
+        font-size: 1rem;
+        font-weight: 600;
+        color: #666;
+        margin-bottom: 10px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    
+    .period-title i {
+        color: #007bff;
+    }
+    
+    .period-buttons {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+    
+    .period-btn {
+        padding: 8px 20px;
+        border: 2px solid #e0e0e0;
+        background: white;
+        border-radius: 8px;
+        cursor: pointer;
+        text-decoration: none;
+        color: #555;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-weight: 500;
+        transition: all 0.3s;
+        font-size: 0.9rem;
+    }
+    
+    .period-btn i {
+        font-size: 0.9rem;
+    }
+    
+    .period-btn:hover {
+        border-color: #007bff;
+        color: #007bff;
+        transform: translateY(-2px);
+    }
+    
+    .period-btn.active {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-color: #667eea;
+        color: white;
+    }
+    
+    /* Mobile responsive */
+    @media (max-width: 768px) {
+        .period-buttons {
+            gap: 8px;
+        }
+        .period-btn {
+            padding: 6px 12px;
+            font-size: 0.8rem;
+        }
+        .period-section {
+            padding: 12px 15px;
+        }
+    }
+    
+    /* Other styles */
+    .badge-pending { background: #ffc107; color: #000; padding: 3px 8px; border-radius: 4px; font-size: 0.75rem; }
+    .badge-processing { background: #17a2b8; color: #fff; padding: 3px 8px; border-radius: 4px; font-size: 0.75rem; }
+    .badge-shipped { background: #007bff; color: #fff; padding: 3px 8px; border-radius: 4px; font-size: 0.75rem; }
+    .badge-delivered { background: #28a745; color: #fff; padding: 3px 8px; border-radius: 4px; font-size: 0.75rem; }
+    .badge-cancelled { background: #dc3545; color: #fff; padding: 3px 8px; border-radius: 4px; font-size: 0.75rem; }
+    .badge-completed { background: #28a745; color: #fff; padding: 3px 8px; border-radius: 4px; font-size: 0.75rem; }
+    .badge-in_progress { background: #17a2b8; color: #fff; padding: 3px 8px; border-radius: 4px; font-size: 0.75rem; }
+    
+    .progress-bar-custom {
+        height: 8px;
+        border-radius: 4px;
+        background: #e0e0e0;
+        overflow: hidden;
+    }
+    .progress-fill {
+        height: 100%;
+        background: #28a745;
+        transition: width 0.5s;
+    }
+    
+    /* Welcome header */
+    .welcome-header {
+        margin-bottom: 25px;
+    }
+    .welcome-header h2 {
+        font-size: 1.5rem;
+        margin-bottom: 5px;
+    }
+    .welcome-header p {
+        color: #666;
+        margin: 0;
+    }
+</style>
+
+<!-- Welcome Header -->
+<div class="welcome-header">
+    <h2><i class="fas fa-chart-line"></i> Analytics Dashboard</h2>
+    <p>Welcome back, {{ user.username }}! Here's your store performance overview.</p>
+</div>
+
+<!-- Period Selector Section - Moved here and improved -->
+<div class="period-section">
+    <div class="period-title">
+        <i class="fas fa-calendar-alt"></i>
+        <span>Select Time Period</span>
+    </div>
+    <div class="period-buttons">
+        <a href="?period=today" class="period-btn {% if selected_period == 'today' %}active{% endif %}">
+            <i class="fas fa-sun"></i> Today
+        </a>
+        <a href="?period=week" class="period-btn {% if selected_period == 'week' %}active{% endif %}">
+            <i class="fas fa-calendar-week"></i> This Week
+        </a>
+        <a href="?period=month" class="period-btn {% if selected_period == 'month' %}active{% endif %}">
+            <i class="fas fa-calendar-alt"></i> This Month
+        </a>
+        <a href="?period=year" class="period-btn {% if selected_period == 'year' %}active{% endif %}">
+            <i class="fas fa-calendar-year"></i> This Year
+        </a>
+        <a href="?period=30days" class="period-btn {% if selected_period == '30days' %}active{% endif %}">
+            <i class="fas fa-chart-line"></i> Last 30 Days
+        </a>
+    </div>
+</div>
+
+<!-- Key Metrics Cards -->
+<div class="row">
+    <div class="col-6 col-lg-3">
+        <div class="stat-card">
+            <i class="fas fa-chart-line stat-icon"></i>
+            <h3>₹{{ period_revenue|floatformat:0 }}</h3>
+            <p class="mb-0 text-muted">Revenue</p>
+            {% if revenue_growth > 0 %}
+                <small class="growth-positive"><i class="fas fa-arrow-up"></i> +{{ revenue_growth|floatformat:1 }}%</small>
+            {% elif revenue_growth < 0 %}
+                <small class="growth-negative"><i class="fas fa-arrow-down"></i> {{ revenue_growth|floatformat:1 }}%</small>
+            {% else %}
+                <small>No change</small>
+            {% endif %}
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="stat-card">
+            <i class="fas fa-shopping-cart stat-icon"></i>
+            <h3>{{ period_orders_count }}</h3>
+            <p class="mb-0 text-muted">Orders</p>
+            <small>In selected period</small>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="stat-card">
+            <i class="fas fa-rupee-sign stat-icon"></i>
+            <h3>₹{{ avg_order_value|floatformat:0 }}</h3>
+            <p class="mb-0 text-muted">Avg Order Value</p>
+            <small>Per transaction</small>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="stat-card">
+            <i class="fas fa-users stat-icon"></i>
+            <h3>{{ total_customers }}</h3>
+            <p class="mb-0 text-muted">Total Customers</p>
+            <small>Registered users</small>
+        </div>
+    </div>
+</div>
+
+<!-- Daily Sales Chart -->
+<div class="chart-container">
+    <h5><i class="fas fa-calendar-day"></i> Daily Sales (Last 7 Days)</h5>
+    <canvas id="salesChart" height="100"></canvas>
+</div>
+
+<div class="row">
+    <!-- Top Selling Products -->
+    <div class="col-12 col-md-6">
+        <div class="chart-container">
+            <h5><i class="fas fa-trophy"></i> Top Selling Products</h5>
+            <div class="table-responsive">
+                <table class="table table-sm">
+                    <thead>
+                        <tr><th>Product</th><th>Brand</th><th>Qty</th><th>Revenue</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for product in top_products %}
+                        <tr>
+                            <td>{{ product.product__name|truncatechars:20 }}</td>
+                            <td>{{ product.product__brand }}</td>
+                            <td>{{ product.total_quantity }}</td>
+                            <td>₹{{ product.total_revenue|floatformat:0 }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="4" class="text-center">No sales data yet</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Category Performance -->
+    <div class="col-12 col-md-6">
+        <div class="chart-container">
+            <h5><i class="fas fa-chart-pie"></i> Category Performance</h5>
+            <canvas id="categoryChart" height="200"></canvas>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Order Status Distribution -->
+    <div class="col-12 col-md-6">
+        <div class="chart-container">
+            <h5><i class="fas fa-chart-bar"></i> Order Status</h5>
+            <canvas id="orderStatusChart" height="200"></canvas>
+        </div>
+    </div>
+    
+    <!-- Repair Status Distribution -->
+    <div class="col-12 col-md-6">
+        <div class="chart-container">
+            <h5><i class="fas fa-chart-bar"></i> Repair Status</h5>
+            <canvas id="repairStatusChart" height="200"></canvas>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Monthly Revenue Trend -->
+    <div class="col-12">
+        <div class="chart-container">
+            <h5><i class="fas fa-chart-line"></i> Monthly Revenue Trend (Last 6 Months)</h5>
+            <canvas id="monthlyRevenueChart" height="100"></canvas>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Top Customers -->
+    <div class="col-12 col-md-6">
+        <div class="chart-container">
+            <h5><i class="fas fa-crown"></i> Top Customers</h5>
+            <div class="table-responsive">
+                <table class="table table-sm">
+                    <thead>
+                        <tr><th>Customer</th><th>Orders</th><th>Total Spent</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for customer in top_customers %}
+                        <tr>
+                            <td>{{ customer.user__username }}</td>
+                            <td>{{ customer.total_orders }}</td>
+                            <td>₹{{ customer.total_spent|floatformat:0 }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="3" class="text-center">No customer data yet</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Repair Analytics -->
+    <div class="col-12 col-md-6">
+        <div class="chart-container">
+            <h5><i class="fas fa-tools"></i> Repair Analytics</h5>
+            <div class="row text-center">
+                <div class="col-6">
+                    <h4>{{ repair_completion_rate|floatformat:0 }}%</h4>
+                    <p class="text-muted">Completion Rate</p>
+                    <div class="progress-bar-custom">
+                        <div class="progress-fill" style="width: {{ repair_completion_rate }}%"></div>
+                    </div>
+                </div>
+                <div class="col-6">
+                    <h4>{{ avg_repair_days|floatformat:1 }}</h4>
+                    <p class="text-muted">Avg Repair Days</p>
+                </div>
+            </div>
+            <hr>
+            <div class="row text-center">
+                <div class="col-6">
+                    <small>Pending Repairs</small>
+                    <br>
+                    <strong>{{ repair_status_counts.pending }}</strong>
+                </div>
+                <div class="col-6">
+                    <small>Completed Repairs</small>
+                    <br>
+                    <strong>{{ repair_status_counts.completed }}</strong>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Orders and Repairs -->
+<div class="row mt-3">
+    <div class="col-12 col-md-6">
+        <div class="chart-container">
+            <h5><i class="fas fa-clock"></i> Recent Orders</h5>
+            <div class="table-responsive">
+                <table class="table table-sm">
+                    <thead>
+                        <tr><th>Order #</th><th>Customer</th><th>Amount</th><th>Status</th><th>Action</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for order in recent_orders|slice:":5" %}
+                        <tr>
+                            <td>#{{ order.id }}</td>
+                            <td>{{ order.full_name|truncatechars:12 }}</td>
+                            <td>₹{{ order.total_amount }}</td>
+                            <td><span class="badge-{{ order.status }}">{{ order.get_status_display }}</span></td>
+                            <td><a href="{% url 'admin_order_detail' order.id %}" class="btn btn-sm btn-primary">View</a></td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="5" class="text-center">No orders yet</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-12 col-md-6">
+        <div class="chart-container">
+            <h5><i class="fas fa-clock"></i> Recent Repairs</h5>
+            <div class="table-responsive">
+                <table class="table table-sm">
+                    <thead>
+                        <tr><th>ID</th><th>Product</th><th>Customer</th><th>Status</th><th>Action</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for repair in recent_repairs|slice:":5" %}
+                        <tr>
+                            <td>#{{ repair.id }}</td>
+                            <td>{{ repair.product_type }}</td>
+                            <td>{{ repair.user.username }}</td>
+                            <td><span class="badge-{{ repair.status }}">{{ repair.get_status_display }}</span></td>
+                            <td><a href="{% url 'admin_repair_detail' repair.id %}" class="btn btn-sm btn-primary">View</a></td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="5" class="text-center">No repair requests</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Low Stock Alert -->
+<div class="row mt-3">
+    <div class="col-12">
+        <div class="chart-container">
+            <h5><i class="fas fa-exclamation-triangle text-warning"></i> Low Stock Alert (Stock < 10)</h5>
+            <div class="table-responsive">
+                <table class="table table-sm">
+                    <thead>
+                        <tr><th>Product</th><th>Brand</th><th>Current Stock</th><th>Action</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for product in low_stock_products %}
+                        <tr>
+                            <td>{{ product.name|truncatechars:30 }}</td>
+                            <td>{{ product.brand }}</td>
+                            <td class="text-danger fw-bold">{{ product.stock }}</td>
+                            <td><a href="{% url 'admin_product_edit' product.id %}" class="btn btn-sm btn-warning">Update Stock</a></td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="4" class="text-center">All products have good stock ✅</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+// Prepare data for charts
+const dailyLabels = [
+    {% for sale in daily_sales %}
+        "{{ sale.date }}",
+    {% endfor %}
+];
+
+const dailySalesData = [
+    {% for sale in daily_sales %}
+        {{ sale.sales }},
+    {% endfor %}
+];
+
+// Daily Sales Chart
+const salesCtx = document.getElementById('salesChart').getContext('2d');
+new Chart(salesCtx, {
+    type: 'line',
+    data: {
+        labels: dailyLabels,
+        datasets: [{
+            label: 'Sales (₹)',
+            data: dailySalesData,
+            borderColor: '#28a745',
+            backgroundColor: 'rgba(40,167,69,0.1)',
+            tension: 0.3,
+            fill: true
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: true,
+        plugins: {
+            legend: { position: 'top' }
+        }
+    }
+});
+
+// Category Performance Chart
+const categoryLabels = [
+    {% for cat in category_performance %}
+        "{{ cat.name }}",
+    {% endfor %}
+];
+
+const categoryData = [
+    {% for cat in category_performance %}
+        {{ cat.revenue }},
+    {% endfor %}
+];
+
+if (categoryLabels.length > 0) {
+    const categoryCtx = document.getElementById('categoryChart').getContext('2d');
+    new Chart(categoryCtx, {
+        type: 'pie',
+        data: {
+            labels: categoryLabels,
+            datasets: [{
+                data: categoryData,
+                backgroundColor: ['#007bff', '#28a745', '#ffc107', '#dc3545', '#17a2b8']
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: true
+        }
+    });
+}
+
+// Order Status Chart
+const orderCtx = document.getElementById('orderStatusChart').getContext('2d');
+new Chart(orderCtx, {
+    type: 'bar',
+    data: {
+        labels: ['Pending', 'Processing', 'Shipped', 'Delivered', 'Cancelled'],
+        datasets: [{
+            label: 'Number of Orders',
+            data: [
+                {{ order_status_counts.pending }},
+                {{ order_status_counts.processing }},
+                {{ order_status_counts.shipped }},
+                {{ order_status_counts.delivered }},
+                {{ order_status_counts.cancelled }}
+            ],
+            backgroundColor: ['#ffc107', '#17a2b8', '#007bff', '#28a745', '#dc3545']
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: true,
+        scales: { y: { beginAtZero: true, stepSize: 1 } }
+    }
+});
+
+// Repair Status Chart
+const repairCtx = document.getElementById('repairStatusChart').getContext('2d');
+new Chart(repairCtx, {
+    type: 'bar',
+    data: {
+        labels: ['Pending', 'Diagnosed', 'In Progress', 'Completed', 'Cancelled'],
+        datasets: [{
+            label: 'Number of Repairs',
+            data: [
+                {{ repair_status_counts.pending }},
+                {{ repair_status_counts.diagnosed }},
+                {{ repair_status_counts.in_progress }},
+                {{ repair_status_counts.completed }},
+                {{ repair_status_counts.cancelled }}
+            ],
+            backgroundColor: ['#ffc107', '#17a2b8', '#007bff', '#28a745', '#dc3545']
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: true,
+        scales: { y: { beginAtZero: true, stepSize: 1 } }
+    }
+});
+
+// Monthly Revenue Chart
+const monthlyLabels = [
+    {% for month in monthly_revenue %}
+        "{{ month.month }}",
+    {% endfor %}
+];
+
+const monthlyData = [
+    {% for month in monthly_revenue %}
+        {{ month.revenue }},
+    {% endfor %}
+];
+
+const monthlyCtx = document.getElementById('monthlyRevenueChart').getContext('2d');
+new Chart(monthlyCtx, {
+    type: 'bar',
+    data: {
+        labels: monthlyLabels,
+        datasets: [{
+            label: 'Revenue (₹)',
+            data: monthlyData,
+            backgroundColor: '#007bff',
+            borderRadius: 5
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: true,
+        scales: { y: { beginAtZero: true } }
+    }
+});
+</script>
+{% endblock %}

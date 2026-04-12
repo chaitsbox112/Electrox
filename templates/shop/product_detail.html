@@ -1,0 +1,138 @@
+{% extends 'shop/base.html' %}
+
+{% block title %}{{ product.name }} - ElectroShop{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'home' %}">Home</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'product_list' %}">Products</a></li>
+            <li class="breadcrumb-item active">{{ product.name }}</li>
+        </ol>
+    </nav>
+    
+    <div class="row">
+        <!-- Product Images -->
+        <div class="col-md-6 mb-4">
+            <div class="card">
+                <div class="card-body text-center">
+                    {% if product.image %}
+                        <img src="{{ product.image.url }}" class="img-fluid" alt="{{ product.name }}" style="max-height: 400px; object-fit: contain;">
+                    {% else %}
+                        <div class="bg-secondary d-flex align-items-center justify-content-center" style="height: 400px;">
+                            <i class="fas fa-tv fa-5x text-white"></i>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <!-- Product Details -->
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-body">
+                    <h2 class="card-title">{{ product.name }}</h2>
+                    
+                    <div class="mb-3">
+                        <span class="badge bg-primary">{{ product.brand }}</span>
+                        <span class="badge {% if product.condition == 'new' %}bg-success{% else %}bg-warning{% endif %}">
+                            {{ product.get_condition_display }}
+                        </span>
+                        {% if product.warranty_months > 0 %}
+                            <span class="badge bg-info">{{ product.warranty_months }} months warranty</span>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="mb-3">
+                        <h3 class="product-price d-inline-block">₹{{ product.price }}</h3>
+                        {% if product.condition == 'refurbished' %}
+                            <small class="text-muted ms-2">(Save up to 30%)</small>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="mb-3">
+                        <h6>Availability:</h6>
+                        {% if product.stock > 0 %}
+                            <p class="text-success">
+                                <i class="fas fa-check-circle"></i> In Stock ({{ product.stock }} units available)
+                            </p>
+                        {% else %}
+                            <p class="text-danger">
+                                <i class="fas fa-times-circle"></i> Out of Stock
+                            </p>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="mb-3">
+                        <h6>Model Number:</h6>
+                        <p>{{ product.model_number|default:"N/A" }}</p>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <h6>Description:</h6>
+                        <p>{{ product.description|linebreaks }}</p>
+                    </div>
+                    
+                    <div class="row mb-4">
+                        <div class="col-6">
+                            <div class="border rounded p-2 text-center">
+                                <i class="fas fa-truck text-primary"></i>
+                                <small class="d-block">Free Delivery</small>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="border rounded p-2 text-center">
+                                <i class="fas fa-shield-alt text-primary"></i>
+                                <small class="d-block">Warranty Included</small>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="d-grid gap-2">
+                        {% if product.stock > 0 %}
+                            <a href="{% url 'add_to_cart' product.id %}" class="btn btn-success btn-lg">
+                                <i class="fas fa-cart-plus"></i> Add to Cart
+                            </a>
+                            <a href="{% url 'checkout' %}" class="btn btn-primary btn-lg">
+                                <i class="fas fa-bolt"></i> Buy Now
+                            </a>
+                        {% else %}
+                            <button class="btn btn-secondary btn-lg" disabled>
+                                <i class="fas fa-times"></i> Out of Stock
+                            </button>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Related Products -->
+    {% if related_products %}
+        <div class="mt-5">
+            <h3 class="mb-4">Related Products</h3>
+            <div class="row">
+                {% for related in related_products %}
+                    <div class="col-md-3 col-sm-6 mb-4">
+                        <div class="product-card card h-100">
+                            {% if related.image %}
+                                <img src="{{ related.image.url }}" class="card-img-top" alt="{{ related.name }}" style="height: 150px; object-fit: cover;">
+                            {% else %}
+                                <div class="bg-secondary d-flex align-items-center justify-content-center" style="height: 150px;">
+                                    <i class="fas fa-tv fa-2x text-white"></i>
+                                </div>
+                            {% endif %}
+                            <div class="card-body">
+                                <h6 class="card-title">{{ related.name|truncatechars:30 }}</h6>
+                                <p class="product-price mb-2">₹{{ related.price }}</p>
+                                <a href="{{ related.get_absolute_url }}" class="btn btn-primary btn-sm w-100">View Details</a>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

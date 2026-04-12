@@ -1,0 +1,88 @@
+{% extends 'shop/base.html' %}
+
+{% block title %}Request Repair - ElectroShop{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h3 class="mb-0"><i class="fas fa-tools"></i> Request Repair Service</h3>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted">Fill out the form below to request repair service. Our technician will contact you within 24 hours.</p>
+                    
+                    <form method="post">
+                        {% csrf_token %}
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Product Type *</label>
+                                <input type="text" name="product_type" class="form-control" placeholder="e.g., TV, Laptop, Smartphone" required>
+                                <small class="text-muted">What type of device needs repair?</small>
+                            </div>
+                            
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Brand *</label>
+                                <input type="text" name="brand" class="form-control" placeholder="e.g., Samsung, LG, Sony" required>
+                            </div>
+                            
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Model Number *</label>
+                                <input type="text" name="model" class="form-control" placeholder="Model number from device" required>
+                            </div>
+                            
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Purchase Date</label>
+                                <input type="date" name="purchase_date" class="form-control">
+                            </div>
+                            
+                            <div class="col-12 mb-3">
+                                <label class="form-label">Issue Description *</label>
+                                <textarea name="issue_description" class="form-control" rows="4" placeholder="Please describe the problem in detail" required></textarea>
+                            </div>
+                            
+                            <div class="col-12 mb-3">
+                                <div class="form-check">
+                                    <input type="checkbox" name="pickup_required" class="form-check-input" id="pickupCheckbox">
+                                    <label class="form-check-label" for="pickupCheckbox">
+                                        <i class="fas fa-truck"></i> I need doorstep pickup service (additional charges may apply)
+                                    </label>
+                                </div>
+                            </div>
+                            
+                            <div class="col-12 mb-3" id="pickupAddressDiv" style="display: none;">
+                                <label class="form-label">Pickup Address</label>
+                                <textarea name="pickup_address" class="form-control" rows="2" placeholder="Your complete address for pickup"></textarea>
+                            </div>
+                        </div>
+                        
+                        <div class="alert alert-info">
+                            <i class="fas fa-info-circle"></i> 
+                            <strong>Service Information:</strong>
+                            <ul class="mb-0 mt-2">
+                                <li>Free diagnosis and estimate</li>
+                                <li>Repair time: 3-5 business days</li>
+                                <li>90 days warranty on repairs</li>
+                                <li>Cash on delivery available for repairs</li>
+                            </ul>
+                        </div>
+                        
+                        <button type="submit" class="btn btn-success w-100 mt-3">
+                            <i class="fas fa-paper-plane"></i> Submit Repair Request
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.getElementById('pickupCheckbox').addEventListener('change', function() {
+        var addressDiv = document.getElementById('pickupAddressDiv');
+        addressDiv.style.display = this.checked ? 'block' : 'none';
+    });
+</script>
+{% endblock %}

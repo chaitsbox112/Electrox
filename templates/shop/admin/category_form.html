@@ -1,0 +1,43 @@
+{% extends 'shop/admin/base_admin.html' %}
+
+{% block admin_content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="table-container">
+            <h2><i class="fas fa-{% if category %}edit{% else %}plus{% endif %}"></i> {{ title }}</h2>
+            <hr>
+            
+            <form method="post" enctype="multipart/form-data">
+                {% csrf_token %}
+                
+                <div class="mb-3">
+                    <label class="form-label">Category Name *</label>
+                    <input type="text" name="name" class="form-control" value="{{ category.name|default:'' }}" required>
+                </div>
+                
+                <div class="mb-3">
+                    <label class="form-label">Slug *</label>
+                    <input type="text" name="slug" class="form-control" value="{{ category.slug|default:'' }}" required>
+                    <small class="text-muted">URL friendly name (e.g., led-tvs)</small>
+                </div>
+                
+                <div class="mb-3">
+                    <label class="form-label">Description</label>
+                    <textarea name="description" class="form-control" rows="3">{{ category.description|default:'' }}</textarea>
+                </div>
+                
+                <div class="mb-3">
+                    <label class="form-label">Category Image</label>
+                    <input type="file" name="image" class="form-control" accept="image/*">
+                    {% if category.image %}
+                        <small class="text-muted">Current: {{ category.image.name }}</small>
+                    {% endif %}
+                </div>
+                
+                <button type="submit" class="btn btn-success">Save Category</button>
+                <a href="{% url 'admin_categories' %}" class="btn btn-secondary">Cancel</a>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

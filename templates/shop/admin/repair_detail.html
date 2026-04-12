@@ -1,0 +1,93 @@
+{% extends 'shop/admin/base_admin.html' %}
+
+{% block admin_content %}
+<div class="row">
+    <div class="col-md-7">
+        <div class="table-container">
+            <h4>Repair Request #{{ repair.id }}</h4>
+            <hr>
+            
+            <div class="row">
+                <div class="col-md-6">
+                    <h6>Customer Information</h6>
+                    <p>
+                        <strong>Name:</strong> {{ repair.user.username }}<br>
+                        <strong>Email:</strong> {{ repair.user.email }}
+                    </p>
+                </div>
+                <div class="col-md-6">
+                    <h6>Device Information</h6>
+                    <p>
+                        <strong>Type:</strong> {{ repair.product_type }}<br>
+                        <strong>Brand:</strong> {{ repair.brand }}<br>
+                        <strong>Model:</strong> {{ repair.model }}
+                    </p>
+                </div>
+            </div>
+            
+            <h6>Issue Description</h6>
+            <p>{{ repair.issue_description }}</p>
+            
+            {% if repair.pickup_required %}
+                <h6>Pickup Address</h6>
+                <p>{{ repair.pickup_address }}</p>
+            {% endif %}
+            
+            {% if repair.technician_notes %}
+                <h6>Technician Notes</h6>
+                <p>{{ repair.technician_notes }}</p>
+            {% endif %}
+        </div>
+    </div>
+    
+    <div class="col-md-5">
+        <div class="table-container">
+            <h6>Update Repair Status</h6>
+            <form method="post">
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label class="form-label">Status</label>
+                    <select name="status" class="form-select">
+                        <option value="pending" {% if repair.status == 'pending' %}selected{% endif %}>Pending</option>
+                        <option value="diagnosed" {% if repair.status == 'diagnosed' %}selected{% endif %}>Diagnosed</option>
+                        <option value="in_progress" {% if repair.status == 'in_progress' %}selected{% endif %}>In Progress</option>
+                        <option value="completed" {% if repair.status == 'completed' %}selected{% endif %}>Completed</option>
+                        <option value="cancelled" {% if repair.status == 'cancelled' %}selected{% endif %}>Cancelled</option>
+                    </select>
+                </div>
+                
+                <div class="mb-3">
+                    <label class="form-label">Estimated Cost (₹)</label>
+                    <input type="number" name="estimated_cost" class="form-control" step="0.01" value="{{ repair.estimated_cost|default:'' }}">
+                </div>
+                
+                <div class="mb-3">
+                    <label class="form-label">Expected Completion Date</label>
+                    <input type="date" name="expected_completion_date" class="form-control" value="{{ repair.expected_completion_date|date:'Y-m-d'|default:'' }}">
+                </div>
+                
+                <div class="mb-3">
+                    <label class="form-label">Technician Notes</label>
+                    <textarea name="technician_notes" class="form-control" rows="3">{{ repair.technician_notes|default:'' }}</textarea>
+                </div>
+                
+                <button type="submit" class="btn btn-primary w-100">Update Repair</button>
+            </form>
+            
+            <hr>
+            
+            <h6>Repair Info</h6>
+            <p>
+                <strong>Requested on:</strong> {{ repair.created_at|date:"d M Y, h:i A" }}<br>
+                <strong>Last Updated:</strong> {{ repair.updated_at|date:"d M Y, h:i A" }}
+            </p>
+        </div>
+    </div>
+</div>
+
+<div class="mt-3">
+    <a href="{% url 'admin_repairs' %}" class="btn btn-secondary">
+        <i class="fas fa-arrow-left"></i> Back to Repairs
+    </a>
+</div>
+{% endblock %}

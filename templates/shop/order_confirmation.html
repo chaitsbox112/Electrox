@@ -1,0 +1,36 @@
+{% extends 'shop/base.html' %}
+
+{% block title %}Order Confirmation - ElectroShop{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card text-center">
+                <div class="card-body p-5">
+                    <i class="fas fa-check-circle fa-5x text-success mb-3"></i>
+                    <h2 class="mb-3">Order Placed Successfully!</h2>
+                    <p class="lead">Thank you for shopping with ElectroShop, {{ order.full_name }}!</p>
+                    
+                    <div class="alert alert-success">
+                        <strong>Order #{{ order.id }}</strong><br>
+                        Total Amount: <strong>₹{{ order.total_amount }}</strong>
+                    </div>
+                    
+                    <p>We have sent a confirmation email to <strong>{{ order.email }}</strong></p>
+                    <p>You can track your order status in your account.</p>
+                    
+                    <div class="mt-4">
+                        <a href="{% url 'my_orders' %}" class="btn btn-primary">
+                            <i class="fas fa-box"></i> View My Orders
+                        </a>
+                        <a href="{% url 'home' %}" class="btn btn-outline-secondary">
+                            <i class="fas fa-home"></i> Continue Shopping
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

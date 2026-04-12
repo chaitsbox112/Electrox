@@ -1,0 +1,111 @@
+{% extends 'shop/base.html' %}
+
+{% block title %}Contact Us - ElectroShop{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-12 text-center mb-4">
+            <h1>Contact Us</h1>
+            <p class="lead">We'd love to hear from you! Get in touch with us.</p>
+        </div>
+    </div>
+    
+    <div class="row">
+        <div class="col-md-5 mb-4">
+            <div class="card">
+                <div class="card-body">
+                    <h4><i class="fas fa-map-marker-alt text-danger"></i> Our Location</h4>
+                    <p>123 Electronics Street,<br>Tech City, TC 12345<br>India</p>
+                    
+                    <hr>
+                    
+                    <h4><i class="fas fa-phone text-success"></i> Phone Numbers</h4>
+                    <p>
+                        <i class="fab fa-whatsapp"></i> <strong>WhatsApp:</strong> +91 98765 43210<br>
+                        <i class="fas fa-phone-alt"></i> <strong>Customer Care:</strong> +91 12345 67890<br>
+                        <i class="fas fa-phone"></i> <strong>Repair Service:</strong> +91 98765 12345
+                    </p>
+                    
+                    <hr>
+                    
+                    <h4><i class="fas fa-envelope text-primary"></i> Email Addresses</h4>
+                    <p>
+                        <strong>General Queries:</strong> info@electroshop.com<br>
+                        <strong>Support:</strong> support@electroshop.com<br>
+                        <strong>Repairs:</strong> repair@electroshop.com
+                    </p>
+                    
+                    <hr>
+                    
+                    <h4><i class="fas fa-clock"></i> Business Hours</h4>
+                    <p>
+                        <strong>Monday - Saturday:</strong> 10:00 AM - 8:00 PM<br>
+                        <strong>Sunday:</strong> Closed<br>
+                        <strong>Repair Service:</strong> 10:00 AM - 6:00 PM (Mon-Sat)
+                    </p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-7 mb-4">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0"><i class="fas fa-envelope"></i> Send us a Message</h4>
+                </div>
+                <div class="card-body">
+                    <form>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Your Name *</label>
+                                <input type="text" class="form-control" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Email Address *</label>
+                                <input type="email" class="form-control" required>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Phone Number</label>
+                            <input type="tel" class="form-control">
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Subject *</label>
+                            <select class="form-select" required>
+                                <option value="">Select Subject</option>
+                                <option>Product Inquiry</option>
+                                <option>Repair Service</option>
+                                <option>Order Status</option>
+                                <option>Feedback</option>
+                                <option>Complaint</option>
+                                <option>Other</option>
+                            </select>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Message *</label>
+                            <textarea class="form-control" rows="5" placeholder="Please describe your query in detail..." required></textarea>
+                        </div>
+                        
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="fas fa-paper-plane"></i> Send Message
+                        </button>
+                    </form>
+                </div>
+            </div>
+            
+            <!-- Map -->
+            <div class="card mt-4">
+                <div class="card-body">
+                    <h5><i class="fas fa-map"></i> Find Us</h5>
+                    <div class="bg-light p-3 text-center rounded">
+                        <iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3876.860313728878!2d77.59498831483006!3d12.971598687867344!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3bae1670c9b44e6d%3A0xf8dfc3e1417e8a0!2sBangalore!5e0!3m2!1sen!2sin!4v1640000000000!5m2!1sen!2sin" width="100%" height="300" style="border:0;" allowfullscreen="" loading="lazy"></iframe>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
