@@ -7,18 +7,18 @@
             <h2><i class="fas fa-{% if category %}edit{% else %}plus{% endif %}"></i> {{ title }}</h2>
             <hr>
             
-            <form method="post" enctype="multipart/form-data">
+            <form method="post" enctype="multipart/form-data" id="categoryForm">
                 {% csrf_token %}
                 
                 <div class="mb-3">
                     <label class="form-label">Category Name *</label>
-                    <input type="text" name="name" class="form-control" value="{{ category.name|default:'' }}" required>
+                    <input type="text" name="name" id="categoryName" class="form-control" value="{{ category.name|default:'' }}" required>
                 </div>
                 
                 <div class="mb-3">
                     <label class="form-label">Slug *</label>
-                    <input type="text" name="slug" class="form-control" value="{{ category.slug|default:'' }}" required>
-                    <small class="text-muted">URL friendly name (e.g., led-tvs)</small>
+                    <input type="text" name="slug" id="categorySlug" class="form-control" value="{{ category.slug|default:'' }}" required>
+                    <small class="text-muted">URL friendly name (e.g., led-tvs). Leave blank to auto-generate from name.</small>
                 </div>
                 
                 <div class="mb-3">
@@ -30,7 +30,10 @@
                     <label class="form-label">Category Image</label>
                     <input type="file" name="image" class="form-control" accept="image/*">
                     {% if category.image %}
-                        <small class="text-muted">Current: {{ category.image.name }}</small>
+                        <div class="mt-2">
+                            <small class="text-muted">Current: {{ category.image.name }}</small><br>
+                            <img src="{{ category.image.url }}" style="max-height: 50px; margin-top: 5px;">
+                        </div>
                     {% endif %}
                 </div>
                 
@@ -40,4 +43,80 @@
         </div>
     </div>
 </div>
+
+<style>
+    .table-container {
+        background: white;
+        padding: 20px;
+        border-radius: 8px;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+    .form-label {
+        font-weight: 600;
+        margin-bottom: 0.5rem;
+    }
+    .form-control:focus {
+        border-color: #80bdff;
+        box-shadow: 0 0 0 0.2rem rgba(0,123,255,.25);
+    }
+</style>
+
+<script>
+    // Auto-generate slug from category name
+    document.addEventListener('DOMContentLoaded', function() {
+        const nameInput = document.getElementById('categoryName');
+        const slugInput = document.getElementById('categorySlug');
+        
+        // Function to generate slug
+        function generateSlug(text) {
+            return text
+                .toString()
+                .toLowerCase()
+                .trim()
+                .replace(/\s+/g, '-')           // Replace spaces with -
+                .replace(/[^\w\-]+/g, '')       // Remove all non-word chars
+                .replace(/\-\-+/g, '-')         // Replace multiple - with single -
+                .replace(/^-+/, '')              // Trim - from start of text
+                .replace(/-+$/, '');             // Trim - from end of text
+        }
+        
+        // Auto-generate slug when name is entered (only if slug is empty or was auto-generated)
+        let isSlugManuallyEdited = false;
+        
+        // Check if slug was previously auto-generated or is empty
+        if (slugInput.value === '' || slugInput.value === generateSlug(nameInput.value)) {
+            isSlugManuallyEdited = false;
+        } else {
+            isSlugManuallyEdited = true;
+        }
+        
+        // When user types in name field
+        nameInput.addEventListener('input', function() {
+            if (!isSlugManuallyEdited) {
+                const generatedSlug = generateSlug(this.value);
+                slugInput.value = generatedSlug;
+            }
+        });
+        
+        // When user manually edits slug
+        slugInput.addEventListener('input', function() {
+            isSlugManuallyEdited = true;
+        });
+        
+        // If slug is empty on page load, generate from name
+        if (slugInput.value === '' && nameInput.value !== '') {
+            slugInput.value = generateSlug(nameInput.value);
+            isSlugManuallyEdited = false;
+        }
+        
+        // Form validation before submit
+        document.getElementById('categoryForm').addEventListener('submit', function(e) {
+            if (slugInput.value === '') {
+                e.preventDefault();
+                alert('Please enter a slug or generate one from the category name');
+                return false;
+            }
+        });
+    });
+</script>
 {% endblock %}

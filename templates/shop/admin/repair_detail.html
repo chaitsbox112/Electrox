@@ -9,40 +9,104 @@
             
             <div class="row">
                 <div class="col-md-6">
-                    <h6>Customer Information</h6>
+                    <h6><i class="fas fa-user"></i> Customer Information</h6>
                     <p>
-                        <strong>Name:</strong> {{ repair.user.username }}<br>
-                        <strong>Email:</strong> {{ repair.user.email }}
+                        <strong>Name:</strong> {{ repair.full_name|default:repair.user.username }}<br>
+                        <strong>Email:</strong> {{ repair.email|default:repair.user.email }}<br>
+                        <strong>Phone:</strong> {{ repair.phone|default:"Not provided" }}
                     </p>
                 </div>
                 <div class="col-md-6">
-                    <h6>Device Information</h6>
+                    <h6><i class="fas fa-tv"></i> Device Information</h6>
                     <p>
-                        <strong>Type:</strong> {{ repair.product_type }}<br>
+                        <strong>Type:</strong> {{ repair.product_name|default:repair.product_type }}<br>
                         <strong>Brand:</strong> {{ repair.brand }}<br>
-                        <strong>Model:</strong> {{ repair.model }}
+                        <strong>Model:</strong> {{ repair.model|default:repair.model_number }}
                     </p>
                 </div>
             </div>
             
-            <h6>Issue Description</h6>
-            <p>{{ repair.issue_description }}</p>
+            <h6><i class="fas fa-align-left"></i> Issue Description</h6>
+            <p class="p-3 bg-light rounded">{{ repair.issue_description|linebreaks }}</p>
             
-            {% if repair.pickup_required %}
-                <h6>Pickup Address</h6>
-                <p>{{ repair.pickup_address }}</p>
+            <!-- ✅ Pickup Address Section -->
+            {% if repair.pickup_required and repair.address %}
+                <h6><i class="fas fa-truck text-success"></i> Pickup Address</h6>
+                <div class="p-3 bg-light rounded border border-success">
+                    <p class="mb-0">{{ repair.address|linebreaks }}</p>
+                    <span class="badge bg-success mt-2">
+                        <i class="fas fa-truck"></i> Doorstep Pickup Required
+                    </span>
+                    <br>
+                    <a href="https://www.google.com/maps/search/?api=1&query={{ repair.address|urlencode }}" 
+                       target="_blank" class="btn btn-sm btn-outline-primary mt-2">
+                        <i class="fas fa-map"></i> Open in Google Maps
+                    </a>
+                </div>
+            {% elif repair.address %}
+                <h6><i class="fas fa-map-marker-alt"></i> Address</h6>
+                <div class="p-3 bg-light rounded">
+                    <p class="mb-0">{{ repair.address|linebreaks }}</p>
+                    <a href="https://www.google.com/maps/search/?api=1&query={{ repair.address|urlencode }}" 
+                       target="_blank" class="btn btn-sm btn-outline-primary mt-2">
+                        <i class="fas fa-map"></i> Open in Google Maps
+                    </a>
+                </div>
             {% endif %}
             
+            <!-- ✅ Image Section -->
+            {% if repair.image %}
+                <h6 class="mt-3"><i class="fas fa-image text-primary"></i> Attached Image</h6>
+                <div class="text-center p-3 bg-light rounded">
+                    <img src="{{ repair.image.url }}" alt="Repair Image" 
+                         class="img-fluid rounded" style="max-height: 400px;">
+                    <br>
+                    <div class="mt-2">
+                        <a href="{{ repair.image.url }}" target="_blank" class="btn btn-sm btn-primary">
+                            <i class="fas fa-external-link-alt"></i> View Full Size
+                        </a>
+                        <a href="{{ repair.image.url }}" download class="btn btn-sm btn-secondary">
+                            <i class="fas fa-download"></i> Download
+                        </a>
+                    </div>
+                </div>
+            {% endif %}
+            
+            <!-- ✅ Video Section -->
+            {% if repair.video %}
+                <h6 class="mt-3"><i class="fas fa-video text-danger"></i> Attached Video</h6>
+                <div class="text-center p-3 bg-light rounded">
+                    <video controls class="img-fluid rounded" style="max-height: 400px; width: 100%;">
+                        <source src="{{ repair.video.url }}" type="video/mp4">
+                        <source src="{{ repair.video.url }}" type="video/webm">
+                        <source src="{{ repair.video.url }}" type="video/ogg">
+                        Your browser does not support the video tag.
+                    </video>
+                    <br>
+                    <div class="mt-2">
+                        <a href="{{ repair.video.url }}" target="_blank" class="btn btn-sm btn-primary">
+                            <i class="fas fa-external-link-alt"></i> Open Video
+                        </a>
+                        <a href="{{ repair.video.url }}" download class="btn btn-sm btn-secondary">
+                            <i class="fas fa-download"></i> Download
+                        </a>
+                    </div>
+                </div>
+            {% endif %}
+            
+            <!-- ✅ Technician Notes -->
             {% if repair.technician_notes %}
-                <h6>Technician Notes</h6>
-                <p>{{ repair.technician_notes }}</p>
+                <h6 class="mt-3"><i class="fas fa-stethoscope"></i> Technician Notes</h6>
+                <div class="p-3 bg-info bg-opacity-10 rounded border border-info">
+                    {{ repair.technician_notes|linebreaks }}
+                </div>
             {% endif %}
         </div>
     </div>
     
     <div class="col-md-5">
         <div class="table-container">
-            <h6>Update Repair Status</h6>
+            <h6><i class="fas fa-edit"></i> Update Repair Status</h6>
             <form method="post">
                 {% csrf_token %}
                 <div class="mb-3">
@@ -58,12 +122,14 @@
                 
                 <div class="mb-3">
                     <label class="form-label">Estimated Cost (₹)</label>
-                    <input type="number" name="estimated_cost" class="form-control" step="0.01" value="{{ repair.estimated_cost|default:'' }}">
+                    <input type="number" name="estimated_cost" class="form-control" step="0.01" 
+                           value="{{ repair.estimated_cost|default:'' }}">
                 </div>
                 
                 <div class="mb-3">
                     <label class="form-label">Expected Completion Date</label>
-                    <input type="date" name="expected_completion_date" class="form-control" value="{{ repair.expected_completion_date|date:'Y-m-d'|default:'' }}">
+                    <input type="date" name="expected_completion_date" class="form-control" 
+                           value="{{ repair.expected_completion_date|date:'Y-m-d'|default:'' }}">
                 </div>
                 
                 <div class="mb-3">
@@ -71,16 +137,32 @@
                     <textarea name="technician_notes" class="form-control" rows="3">{{ repair.technician_notes|default:'' }}</textarea>
                 </div>
                 
-                <button type="submit" class="btn btn-primary w-100">Update Repair</button>
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="fas fa-save"></i> Update Repair
+                </button>
             </form>
             
             <hr>
             
-            <h6>Repair Info</h6>
+            <h6><i class="fas fa-info-circle"></i> Repair Info</h6>
             <p>
                 <strong>Requested on:</strong> {{ repair.created_at|date:"d M Y, h:i A" }}<br>
-                <strong>Last Updated:</strong> {{ repair.updated_at|date:"d M Y, h:i A" }}
+                <strong>Last Updated:</strong> {{ repair.updated_at|date:"d M Y, h:i A" }}<br>
+                <strong>Status:</strong> <span class="badge badge-{{ repair.status }}">{{ repair.get_status_display }}</span>
             </p>
+            
+            <!-- ✅ Quick Actions -->
+            <div class="mt-3">
+                <h6><i class="fas fa-bolt"></i> Quick Actions</h6>
+                <div class="d-grid gap-2">
+                    <a href="mailto:{{ repair.email|default:repair.user.email }}" class="btn btn-outline-primary btn-sm">
+                        <i class="fas fa-envelope"></i> Email Customer
+                    </a>
+                    <a href="tel:{{ repair.phone }}" class="btn btn-outline-success btn-sm">
+                        <i class="fas fa-phone"></i> Call Customer
+                    </a>
+                </div>
+            </div>
         </div>
     </div>
 </div>
@@ -90,4 +172,55 @@
         <i class="fas fa-arrow-left"></i> Back to Repairs
     </a>
 </div>
+
+{% block extra_css %}
+<style>
+    /* Status Badge Colors */
+    .badge-pending { background-color: #ffc107; color: #212529; }
+    .badge-diagnosed { background-color: #17a2b8; color: white; }
+    .badge-in_progress { background-color: #007bff; color: white; }
+    .badge-completed { background-color: #28a745; color: white; }
+    .badge-cancelled { background-color: #dc3545; color: white; }
+    
+    /* Table Container Styling */
+    .table-container {
+        background: #fff;
+        padding: 20px;
+        border-radius: 8px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        margin-bottom: 20px;
+    }
+    
+    /* Image/Video Preview */
+    .img-fluid.rounded {
+        border: 1px solid #dee2e6;
+    }
+    
+    /* Address Section */
+    .border-success {
+        border-width: 2px !important;
+    }
+    
+    /* Responsive Adjustments */
+    @media (max-width: 768px) {
+        .table-container {
+            padding: 12px;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // ✅ Auto-play video when page loads (if video exists)
+    document.addEventListener('DOMContentLoaded', function() {
+        var video = document.querySelector('video');
+        if (video) {
+            // Don't auto-play, let user control
+            video.controls = true;
+        }
+    });
+</script>
+{% endblock %}
+
 {% endblock %}

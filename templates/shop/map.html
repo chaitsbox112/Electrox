@@ -1,0 +1,28 @@
+<!-- map.html -->
+{% load static %}
+
+<div id="map" style="height: 400px; width: 100%;"></div>
+
+<script>
+    function initMap() {
+        // The default location for the map (e.g., New York City)
+        // You can change these coordinates to your store's location.
+        const defaultLocation = { lat: 28.48635587786617, lng: 77.07004475291512 };
+
+        // Create the map object and attach it to the 'map' div
+        const map = new google.maps.Map(document.getElementById("map"), {
+            zoom: 12, // Zoom level (higher is more zoomed in)
+            center: defaultLocation,
+        });
+
+        // Add a marker (the red pin) at the default location
+        new google.maps.Marker({
+            position: defaultLocation,
+            map: map,
+            title: "Our Store Location", // Text that appears when you hover over the pin
+        });
+    }
+</script>
+
+<!-- Load the Google Maps JavaScript API with your key and the initMap function -->
+<script src="https://maps.googleapis.com/maps/api/js?key={{ google_maps_api_key }}&callback=initMap&libraries=places" async defer></script>

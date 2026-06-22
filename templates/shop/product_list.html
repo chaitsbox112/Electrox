@@ -1,91 +1,821 @@
 {% extends 'shop/base.html' %}
 
+{% block title %}All Products - ElectroShop{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Sticky Sidebar for Desktop */
+    @media (min-width: 768px) {
+        .sticky-sidebar {
+            position: sticky;
+            top: 80px;
+            height: fit-content;
+            max-height: calc(100vh - 100px);
+            overflow-y: auto;
+        }
+        
+        .sticky-sidebar::-webkit-scrollbar {
+            width: 5px;
+        }
+        
+        .sticky-sidebar::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 5px;
+        }
+        
+        .sticky-sidebar::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 5px;
+        }
+        
+        .sticky-sidebar::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+    }
+    
+    /* Mobile Filter Button - appears between search and profile */
+    .mobile-filter-btn {
+        display: none;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        background: transparent;
+        border: none;
+        padding: 8px 12px;
+        border-radius: 8px;
+        color: #1f2937;
+        font-weight: 500;
+        transition: all 0.2s;
+        white-space: nowrap;
+    }
+    
+    .mobile-filter-btn:hover {
+        background: #e5e7eb;
+    }
+    
+    .mobile-filter-btn i {
+        font-size: 1.1rem;
+    }
+    
+    /* Mobile Filter Sidebar Overlay */
+    .mobile-filter-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0,0,0,0.5);
+        z-index: 1050;
+        display: none;
+        justify-content: flex-start;
+        align-items: flex-start;
+    }
+    
+    .mobile-filter-sidebar {
+        width: 85%;
+        max-width: 320px;
+        background: white;
+        height: 100%;
+        overflow-y: auto;
+        position: relative;
+        transform: translateX(-100%);
+        transition: transform 0.3s ease;
+        box-shadow: 2px 0 10px rgba(0,0,0,0.1);
+    }
+    
+    .mobile-filter-sidebar.open {
+        transform: translateX(0);
+    }
+    
+    .mobile-filter-header {
+        background: #0d6efd;
+        color: white;
+        padding: 15px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        position: sticky;
+        top: 0;
+        z-index: 10;
+    }
+    
+    .mobile-filter-header h5 {
+        margin: 0;
+    }
+    
+    .close-filter-btn {
+        background: none;
+        border: none;
+        color: white;
+        font-size: 1.5rem;
+        cursor: pointer;
+    }
+    
+    .mobile-filter-body {
+        padding: 15px;
+    }
+    
+    @media (max-width: 767px) {
+        .mobile-filter-btn {
+            display: flex;
+        }
+        
+        /* Hide desktop sidebar on mobile */
+        .desktop-sidebar {
+            display: none;
+        }
+    }
+    
+    /* Filter badge for active filters */
+    .filter-badge {
+        background: #0d6efd;
+        color: white;
+        border-radius: 20px;
+        padding: 2px 8px;
+        font-size: 10px;
+        margin-left: 5px;
+    }
+    
+    .active-filter-count {
+        background: #dc3545;
+        color: white;
+        border-radius: 50%;
+        padding: 2px 6px;
+        font-size: 10px;
+        min-width: 18px;
+        text-align: center;
+    }
+</style>
+{% endblock %}
+
 {% block content %}
-<div class="container mt-3">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h2>Products</h2>
-        <button class="btn btn-outline-primary" type="button" data-bs-toggle="collapse" data-bs-target="#filters">
-            <i class="fas fa-filter"></i> Filters
-        </button>
-    </div>
-    
-    <!-- Filters -->
-    <div class="collapse mb-3" id="filters">
-        <div class="card">
-            <div class="card-body">
-                <form method="get" class="row g-2">
-                    <div class="col-12">
-                        <select name="category" class="form-select">
-                            <option value="">All Categories</option>
-                            {% for category in categories %}
-                                <option value="{{ category.slug }}">{{ category.name }}</option>
-                            {% endfor %}
-                        </select>
+<div class="container mt-4">
+    <div class="row">
+        <!-- Desktop Sidebar Filters (Sticky) -->
+        <div class="col-md-3 mb-4 desktop-sidebar">
+            <div class="sticky-sidebar">
+                <div class="card">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="mb-0"><i class="fas fa-filter"></i> Filters</h5>
                     </div>
-                    <div class="col-6">
-                        <input type="number" name="min_price" class="form-control" placeholder="Min Price">
-                    </div>
-                    <div class="col-6">
-                        <input type="number" name="max_price" class="form-control" placeholder="Max Price">
-                    </div>
-                    <div class="col-12">
-                        <button type="submit" class="btn btn-primary w-100">Apply</button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
-    
-    <!-- Product Grid - Auto adjusts based on screen size -->
-    <div class="product-grid">
-        {% for product in products %}
-            <div class="product-card">
-                {% if product.image %}
-                    <img src="{{ product.image.url }}" alt="{{ product.name }}" loading="lazy">
-                {% else %}
-                    <div style="background: #ddd; height: 200px; display: flex; align-items: center; justify-content: center;">
-                        <i class="fas fa-tv fa-3x text-muted"></i>
-                    </div>
-                {% endif %}
-                <div class="card-body">
-                    <h5 class="card-title" title="{{ product.name }}">{{ product.name|truncatechars:40 }}</h5>
-                    <p class="text-muted small">{{ product.brand }}</p>
-                    <p class="product-price">₹{{ product.price }}</p>
-                    <div class="d-grid gap-2">
-                        <a href="{{ product.get_absolute_url }}" class="btn btn-primary btn-sm">
-                            <i class="fas fa-eye"></i> View
-                        </a>
-                        <a href="{% url 'add_to_cart' product.id %}" class="btn btn-success btn-sm">
-                            <i class="fas fa-cart-plus"></i> Add to Cart
-                        </a>
+                    <div class="card-body">
+                        <form method="get" action="{% url 'product_list' %}" id="filterForm">
+                            <!-- Categories -->
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">Categories</label>
+                                <select name="category" class="form-select" onchange="this.form.submit()">
+                                    <option value="">All Categories</option>
+                                    {% for category in categories %}
+                                        <option value="{{ category.slug }}" {% if request.GET.category == category.slug %}selected{% endif %}>
+                                            {{ category.name }}
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            
+                            <!-- Price Range -->
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">Price Range</label>
+                                <div class="row">
+                                    <div class="col-6">
+                                        <input type="number" name="min_price" class="form-control" placeholder="Min" value="{{ request.GET.min_price }}">
+                                    </div>
+                                    <div class="col-6">
+                                        <input type="number" name="max_price" class="form-control" placeholder="Max" value="{{ request.GET.max_price }}">
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Brand Filter -->
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">Brand</label>
+                                <select name="brand" class="form-select" onchange="this.form.submit()">
+                                    <option value="">All Brands</option>
+                                    {% for brand in unique_brands %}
+                                        <option value="{{ brand }}" {% if request.GET.brand == brand %}selected{% endif %}>
+                                            {{ brand }}
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            
+                            <!-- Condition -->
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">Condition</label>
+                                <select name="condition" class="form-select" onchange="this.form.submit()">
+                                    <option value="">All</option>
+                                    <option value="new" {% if request.GET.condition == 'new' %}selected{% endif %}>New</option>
+                                    <option value="refurbished" {% if request.GET.condition == 'refurbished' %}selected{% endif %}>Refurbished</option>
+                                    <option value="used" {% if request.GET.condition == 'used' %}selected{% endif %}>Used</option>
+                                </select>
+                            </div>
+                            
+                            <button type="submit" class="btn btn-primary w-100">
+                                <i class="fas fa-search"></i> Apply Filters
+                            </button>
+                            <a href="{% url 'product_list' %}" class="btn btn-secondary w-100 mt-2">
+                                <i class="fas fa-redo"></i> Reset
+                            </a>
+                        </form>
                     </div>
                 </div>
             </div>
-        {% empty %}
-            <div class="text-center py-5" style="grid-column: 1/-1;">
-                <i class="fas fa-box-open fa-4x text-muted"></i>
-                <p class="mt-3">No products found</p>
+        </div>
+        
+        <!-- Products Grid -->
+        <div class="col-md-9">
+            <!-- Sort and Results Info -->
+            <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                <p class="mb-0">Showing {{ products.start_index }} - {{ products.end_index }} of {{ products.paginator.count }} products</p>
+                <select class="form-select w-auto" onchange="updateSort(this.value)">
+                    <option value="latest" {% if request.GET.sort == 'latest' or not request.GET.sort %}selected{% endif %}>Latest</option>
+                    <option value="price_low" {% if request.GET.sort == 'price_low' %}selected{% endif %}>Price: Low to High</option>
+                    <option value="price_high" {% if request.GET.sort == 'price_high' %}selected{% endif %}>Price: High to Low</option>
+                </select>
             </div>
-        {% endfor %}
+            
+            <!-- Products Grid -->
+            <div class="row">
+                {% for product in products %}
+                    <div class="col-md-4 col-sm-6 mb-4">
+                        <div class="product-card card h-100">
+                            <!-- Clickable image that links to product detail -->
+                            <a href="{{ product.get_absolute_url }}" class="product-image-link">
+                                {% if product.image and product.image.url %}
+                                    <img src="{{ product.image.url }}" class="card-img-top" alt="{{ product.name }}" style="height: 200px; object-fit: cover;">
+                                {% else %}
+                                    <div class="bg-secondary d-flex align-items-center justify-content-center" style="height: 200px;">
+                                        <i class="fas fa-tv fa-3x text-white"></i>
+                                    </div>
+                                {% endif %}
+                            </a>
+                            
+                            {% if product.condition == 'refurbished' %}
+                                <span class="badge bg-warning position-absolute top-0 end-0 m-2">Refurbished</span>
+                            {% elif product.condition == 'used' %}
+                                <span class="badge bg-info position-absolute top-0 end-0 m-2">Used</span>
+                            {% endif %}
+                            
+                            <div class="card-body">
+                                <a href="{{ product.get_absolute_url }}" class="text-decoration-none text-dark">
+                                    <h5 class="card-title">{{ product.name|truncatechars:35 }}</h5>
+                                </a>
+                                <p class="text-muted small">
+                                    <i class="fas fa-tag"></i> {{ product.brand }}
+                                </p>
+                                
+                                <!-- Review Summary -->
+                                <div class="review-summary mb-2" data-product-id="{{ product.id }}" style="cursor: pointer;" onclick="viewProductReviews({{ product.id }}, '{{ product.name|escapejs }}')">
+                                    <i class="fas fa-star text-warning"></i>
+                                    <span class="rating-value" id="rating-{{ product.id }}">0.0</span>
+                                    <span class="stars-display" id="stars-{{ product.id }}"></span>
+                                    <span class="review-count text-muted" id="review-count-{{ product.id }}">(0)</span>
+                                </div>
+                                
+                                <p class="product-price mb-2" style="font-size: 1.25rem; font-weight: bold; color: #28a745;">₹{{ product.price }}</p>
+                                <p class="small text-muted">
+                                    <i class="fas fa-box"></i> Stock: {{ product.stock }}
+                                </p>
+                                <div class="d-grid gap-2">
+                                    <a href="{{ product.get_absolute_url }}" class="btn btn-primary btn-sm">
+                                        <i class="fas fa-eye"></i> View Details
+                                    </a>
+                                    {% if product.stock > 0 %}
+                                        <a href="{% url 'add_to_cart' product.id %}" class="btn btn-success btn-sm">
+                                            <i class="fas fa-cart-plus"></i> Add to Cart
+                                        </a>
+                                    {% else %}
+                                        <button class="btn btn-secondary btn-sm" disabled>
+                                            <i class="fas fa-times"></i> Out of Stock
+                                        </button>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                {% empty %}
+                    <div class="col-12 text-center py-5">
+                        <i class="fas fa-box-open fa-4x text-muted mb-3"></i>
+                        <h4>No products found</h4>
+                        <p>Try adjusting your filters or search terms.</p>
+                        <a href="{% url 'product_list' %}" class="btn btn-primary">Clear Filters</a>
+                    </div>
+                {% endfor %}
+            </div>
+            
+            <!-- Pagination -->
+            {% if products.has_other_pages %}
+                <nav class="mt-4">
+                    <ul class="pagination justify-content-center">
+                        {% if products.has_previous %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page=1{% for key,value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
+                                    <i class="fas fa-angle-double-left"></i>
+                                </a>
+                            </li>
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ products.previous_page_number }}{% for key,value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
+                                    Previous
+                                </a>
+                            </li>
+                        {% endif %}
+                        
+                        {% for num in products.paginator.page_range %}
+                            {% if products.number == num %}
+                                <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+                            {% elif num > products.number|add:'-3' and num < products.number|add:'3' %}
+                                <li class="page-item">
+                                    <a class="page-link" href="?page={{ num }}{% for key,value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">{{ num }}</a>
+                                </li>
+                            {% endif %}
+                        {% endfor %}
+                        
+                        {% if products.has_next %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ products.next_page_number }}{% for key,value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
+                                    Next
+                                </a>
+                            </li>
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ products.paginator.num_pages }}{% for key,value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
+                                    <i class="fas fa-angle-double-right"></i>
+                                </a>
+                            </li>
+                        {% endif %}
+                    </ul>
+                </nav>
+            {% endif %}
+        </div>
     </div>
-    
-    <!-- Pagination -->
-    {% if products.has_other_pages %}
-        <nav class="mt-4">
-            <ul class="pagination justify-content-center flex-wrap">
-                {% if products.has_previous %}
-                    <li class="page-item"><a class="page-link" href="?page=1">&laquo; First</a></li>
-                    <li class="page-item"><a class="page-link" href="?page={{ products.previous_page_number }}">Previous</a></li>
-                {% endif %}
-                
-                <li class="page-item active"><span class="page-link">{{ products.number }}</span></li>
-                
-                {% if products.has_next %}
-                    <li class="page-item"><a class="page-link" href="?page={{ products.next_page_number }}">Next</a></li>
-                    <li class="page-item"><a class="page-link" href="?page={{ products.paginator.num_pages }}">Last &raquo;</a></li>
-                {% endif %}
-            </ul>
-        </nav>
-    {% endif %}
 </div>
+
+<!-- Mobile Filter Button - Will be injected into base.html search row -->
+<div id="mobileFilterContainer" style="display: none;"></div>
+
+<!-- Mobile Filter Sidebar Overlay -->
+<div class="mobile-filter-overlay" id="mobileFilterOverlay">
+    <div class="mobile-filter-sidebar" id="mobileFilterSidebar">
+        <div class="mobile-filter-header">
+            <h5><i class="fas fa-filter"></i> Filters</h5>
+            <button class="close-filter-btn" onclick="closeMobileFilter()">&times;</button>
+        </div>
+        <div class="mobile-filter-body">
+            <form method="get" action="{% url 'product_list' %}" id="mobileFilterForm">
+                <!-- Categories -->
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Categories</label>
+                    <select name="category" class="form-select" id="mobileCategory">
+                        <option value="">All Categories</option>
+                        {% for category in categories %}
+                            <option value="{{ category.slug }}" {% if request.GET.category == category.slug %}selected{% endif %}>
+                                {{ category.name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <!-- Price Range -->
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Price Range</label>
+                    <div class="row">
+                        <div class="col-6">
+                            <input type="number" name="min_price" class="form-control" placeholder="Min" value="{{ request.GET.min_price }}">
+                        </div>
+                        <div class="col-6">
+                            <input type="number" name="max_price" class="form-control" placeholder="Max" value="{{ request.GET.max_price }}">
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Brand Filter -->
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Brand</label>
+                    <select name="brand" class="form-select" id="mobileBrand">
+                        <option value="">All Brands</option>
+                        {% for brand in unique_brands %}
+                            <option value="{{ brand }}" {% if request.GET.brand == brand %}selected{% endif %}>
+                                {{ brand }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <!-- Condition -->
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Condition</label>
+                    <select name="condition" class="form-select" id="mobileCondition">
+                        <option value="">All</option>
+                        <option value="new" {% if request.GET.condition == 'new' %}selected{% endif %}>New</option>
+                        <option value="refurbished" {% if request.GET.condition == 'refurbished' %}selected{% endif %}>Refurbished</option>
+                        <option value="used" {% if request.GET.condition == 'used' %}selected{% endif %}>Used</option>
+                    </select>
+                </div>
+                
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="fas fa-search"></i> Apply Filters
+                </button>
+                <a href="{% url 'product_list' %}" class="btn btn-secondary w-100 mt-2" onclick="closeMobileFilter()">
+                    <i class="fas fa-redo"></i> Reset
+                </a>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Reviews Modal -->
+<div id="reviewsModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; justify-content: center; align-items: center;">
+    <div style="background: white; border-radius: 8px; max-width: 500px; width: 90%; max-height: 80vh; overflow-y: auto;">
+        <div style="display: flex; justify-content: space-between; align-items: center; padding: 1rem; border-bottom: 1px solid #dee2e6;">
+            <h5 id="modalProductTitle" style="margin: 0;">
+                <i class="fas fa-star text-warning"></i> Product Reviews
+            </h5>
+            <button onclick="closeReviewsModal()" style="background: none; border: none; font-size: 1.5rem; cursor: pointer;">&times;</button>
+        </div>
+        <div id="modalReviewsContainer" style="padding: 1rem;">
+            <div style="text-align: center; padding: 2rem;">
+                <i class="fas fa-spinner fa-spin" style="font-size: 2rem;"></i>
+                <p style="margin-top: 1rem;">Loading reviews...</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .product-card {
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    
+    .product-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    }
+    
+    .product-image-link {
+        display: block;
+        overflow: hidden;
+        border-radius: 8px 8px 0 0;
+    }
+    
+    .product-image-link img {
+        transition: transform 0.3s ease;
+    }
+    
+    .product-card:hover .product-image-link img {
+        transform: scale(1.05);
+    }
+    
+    .review-summary {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+        font-size: 0.875rem;
+        padding: 0.25rem 0.5rem;
+        background: #f8f9fa;
+        border-radius: 20px;
+        cursor: pointer;
+        transition: background 0.2s;
+    }
+    
+    .review-summary:hover {
+        background: #e9ecef;
+    }
+    
+    .stars-display {
+        color: #ffc107;
+        font-size: 0.75rem;
+    }
+    
+    .review-count {
+        color: #6c757d;
+        font-size: 0.75rem;
+    }
+    
+    .review-item {
+        border-bottom: 1px solid #dee2e6;
+        padding: 1rem 0;
+    }
+    
+    .review-item:last-child {
+        border-bottom: none;
+    }
+    
+    .review-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        margin-bottom: 0.5rem;
+    }
+    
+    .reviewer-name {
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    
+    .review-date {
+        font-size: 0.75rem;
+        color: #6c757d;
+    }
+    
+    .review-comment {
+        margin-top: 0.5rem;
+        line-height: 1.5;
+        color: #495057;
+    }
+    
+    .admin-reply {
+        background: #e7f1ff;
+        border-radius: 8px;
+        padding: 0.75rem;
+        margin-top: 0.75rem;
+        border-left: 3px solid #0d6efd;
+    }
+    
+    .btn-sm {
+        padding: 0.25rem 0.5rem;
+        font-size: 0.75rem;
+        border-radius: 4px;
+        border: none;
+        cursor: pointer;
+    }
+    
+    .reply-form {
+        margin-top: 0.75rem;
+    }
+    
+    .reply-form textarea {
+        width: 100%;
+        padding: 0.5rem;
+        border: 1px solid #dee2e6;
+        border-radius: 4px;
+        resize: vertical;
+    }
+    
+    .text-decoration-none {
+        text-decoration: none;
+    }
+    
+    @media (max-width: 768px) {
+        .review-header {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 0.25rem;
+        }
+    }
+</style>
+
+<script>
+    // Count active filters
+    function getActiveFilterCount() {
+        let count = 0;
+        const params = new URLSearchParams(window.location.search);
+        if (params.get('category')) count++;
+        if (params.get('min_price') || params.get('max_price')) count++;
+        if (params.get('brand')) count++;
+        if (params.get('condition')) count++;
+        return count;
+    }
+    
+    // Inject mobile filter button into base.html search row
+    document.addEventListener('DOMContentLoaded', function() {
+        const filterCount = getActiveFilterCount();
+        const filterButtonHtml = `
+            <button class="mobile-filter-btn" onclick="openMobileFilter()">
+                <i class="fas fa-filter"></i>
+                <span>Filter</span>
+                ${filterCount > 0 ? `<span class="active-filter-count">${filterCount}</span>` : ''}
+            </button>
+        `;
+        
+        // Find the side-actions div in base.html and insert filter button before profile
+        const insertInterval = setInterval(function() {
+            const sideActions = document.querySelector('.amazon-search-section .side-actions');
+            if (sideActions) {
+                const tempDiv = document.createElement('div');
+                tempDiv.innerHTML = filterButtonHtml;
+                const filterBtn = tempDiv.firstElementChild;
+                sideActions.insertBefore(filterBtn, sideActions.firstChild);
+                clearInterval(insertInterval);
+            }
+        }, 100);
+        
+        // Load reviews
+        loadAllReviews();
+        
+        // Fix broken images
+        document.querySelectorAll('.card-img-top').forEach(img => {
+            img.addEventListener('error', function() {
+                console.log('Image failed to load:', this.src);
+                this.style.display = 'none';
+                const parent = this.parentElement;
+                if (parent && !parent.querySelector('.image-placeholder')) {
+                    const placeholder = document.createElement('div');
+                    placeholder.className = 'bg-secondary d-flex align-items-center justify-content-center image-placeholder';
+                    placeholder.style.height = '200px';
+                    placeholder.innerHTML = '<i class="fas fa-tv fa-3x text-white"></i>';
+                    this.replaceWith(placeholder);
+                }
+            });
+        });
+    });
+    
+    // Open mobile filter sidebar
+    function openMobileFilter() {
+        const overlay = document.getElementById('mobileFilterOverlay');
+        const sidebar = document.getElementById('mobileFilterSidebar');
+        overlay.style.display = 'flex';
+        setTimeout(() => {
+            sidebar.classList.add('open');
+        }, 10);
+        document.body.style.overflow = 'hidden';
+    }
+    
+    // Close mobile filter sidebar
+    function closeMobileFilter() {
+        const overlay = document.getElementById('mobileFilterOverlay');
+        const sidebar = document.getElementById('mobileFilterSidebar');
+        sidebar.classList.remove('open');
+        setTimeout(() => {
+            overlay.style.display = 'none';
+        }, 300);
+        document.body.style.overflow = '';
+    }
+    
+    // Sync mobile form with desktop form and submit
+    const mobileForm = document.getElementById('mobileFilterForm');
+    if (mobileForm) {
+        mobileForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            const desktopForm = document.getElementById('filterForm');
+            // Copy values from mobile form to desktop form
+            const mobileCategory = document.getElementById('mobileCategory');
+            const desktopCategory = document.querySelector('#filterForm select[name="category"]');
+            if (desktopCategory && mobileCategory) desktopCategory.value = mobileCategory.value;
+            
+            const mobileBrand = document.getElementById('mobileBrand');
+            const desktopBrand = document.querySelector('#filterForm select[name="brand"]');
+            if (desktopBrand && mobileBrand) desktopBrand.value = mobileBrand.value;
+            
+            const mobileCondition = document.getElementById('mobileCondition');
+            const desktopCondition = document.querySelector('#filterForm select[name="condition"]');
+            if (desktopCondition && mobileCondition) desktopCondition.value = mobileCondition.value;
+            
+            const minPrice = mobileForm.querySelector('input[name="min_price"]');
+            const maxPrice = mobileForm.querySelector('input[name="max_price"]');
+            const desktopMinPrice = desktopForm.querySelector('input[name="min_price"]');
+            const desktopMaxPrice = desktopForm.querySelector('input[name="max_price"]');
+            if (desktopMinPrice && minPrice) desktopMinPrice.value = minPrice.value;
+            if (desktopMaxPrice && maxPrice) desktopMaxPrice.value = maxPrice.value;
+            
+            desktopForm.submit();
+            closeMobileFilter();
+        });
+    }
+    
+    // Close filter when clicking outside
+    document.getElementById('mobileFilterOverlay')?.addEventListener('click', function(e) {
+        if (e.target === this) {
+            closeMobileFilter();
+        }
+    });
+    
+    // Get star display for rating
+    function getStarDisplay(rating) {
+        const fullStars = Math.floor(rating);
+        const halfStar = rating % 1 >= 0.5;
+        let stars = '★'.repeat(fullStars);
+        if (halfStar) stars += '½';
+        stars += '☆'.repeat(5 - Math.ceil(rating));
+        return stars;
+    }
+    
+    // Update review display for a product
+    function updateProductReviewDisplay(productId, reviews) {
+        const ratingSpan = document.getElementById(`rating-${productId}`);
+        const starsSpan = document.getElementById(`stars-${productId}`);
+        const countSpan = document.getElementById(`review-count-${productId}`);
+        
+        if (!ratingSpan) return;
+        
+        if (!reviews || reviews.length === 0) {
+            ratingSpan.innerText = '0.0';
+            starsSpan.innerHTML = '☆☆☆☆☆';
+            countSpan.innerText = '(0)';
+            return;
+        }
+        
+        const total = reviews.length;
+        const sum = reviews.reduce((acc, review) => acc + review.rating, 0);
+        const avg = (sum / total).toFixed(1);
+        
+        ratingSpan.innerText = avg;
+        starsSpan.innerHTML = getStarDisplay(avg);
+        countSpan.innerText = `(${total})`;
+    }
+    
+    // Load all reviews from localStorage
+    function loadAllReviews() {
+        for (let i = 0; i < localStorage.length; i++) {
+            const key = localStorage.key(i);
+            if (key && key.startsWith('product_reviews_')) {
+                const productId = key.replace('product_reviews_', '');
+                const reviews = JSON.parse(localStorage.getItem(key));
+                updateProductReviewDisplay(productId, reviews);
+            }
+        }
+    }
+    
+    // View product reviews in modal
+    function viewProductReviews(productId, productName) {
+        const modal = document.getElementById('reviewsModal');
+        document.getElementById('modalProductTitle').innerHTML = `<i class="fas fa-star text-warning"></i> Reviews for ${productName}`;
+        
+        const key = `product_reviews_${productId}`;
+        const stored = localStorage.getItem(key);
+        let reviews = stored ? JSON.parse(stored) : [];
+        
+        const container = document.getElementById('modalReviewsContainer');
+        
+        if (reviews.length === 0) {
+            container.innerHTML = `
+                <div style="text-align: center; padding: 2rem;">
+                    <i class="fas fa-comment" style="font-size: 3rem; color: #adb5bd; margin-bottom: 1rem; display: block;"></i>
+                    <p>No reviews yet for this product.</p>
+                    <button class="btn btn-primary btn-sm" onclick="closeReviewsModal(); window.location.href='${productId}/';">Write a Review</button>
+                </div>
+            `;
+        } else {
+            const avgRating = reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length;
+            let html = `
+                <div style="text-align: center; margin-bottom: 1.5rem; padding-bottom: 1rem; border-bottom: 1px solid #dee2e6;">
+                    <div style="font-size: 2rem; font-weight: bold;">${avgRating.toFixed(1)}</div>
+                    <div style="color: #ffc107; font-size: 1rem;">${getStarDisplay(avgRating)}</div>
+                    <div style="color: #6c757d; font-size: 0.875rem;">Based on ${reviews.length} review${reviews.length !== 1 ? 's' : ''}</div>
+                </div>
+                <div class="reviews-list">
+            `;
+            
+            const sortedReviews = [...reviews].sort((a, b) => new Date(b.date) - new Date(a.date));
+            
+            sortedReviews.forEach(review => {
+                html += `
+                    <div class="review-item">
+                        <div class="review-header">
+                            <div class="reviewer-name">
+                                <i class="fas fa-user-circle"></i> ${escapeHtml(review.reviewerName)}
+                                <span style="color: #ffc107;">${getStarDisplay(review.rating)}</span>
+                            </div>
+                            <div class="review-date">${review.date}</div>
+                        </div>
+                        <div class="review-comment">${escapeHtml(review.comment)}</div>
+                        ${review.replies && review.replies.length > 0 ? `
+                            <div style="margin-top: 0.75rem;">
+                                ${review.replies.map(reply => `
+                                    <div class="admin-reply">
+                                        <strong><i class="fas fa-user-shield"></i> Admin Reply:</strong>
+                                        <p style="margin: 0.5rem 0 0 0;">${escapeHtml(reply.text)}</p>
+                                        <small style="color: #6c757d;">${reply.date}</small>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            });
+            
+            html += `</div>`;
+            container.innerHTML = html;
+        }
+        
+        modal.style.display = 'flex';
+    }
+    
+    function closeReviewsModal() {
+        document.getElementById('reviewsModal').style.display = 'none';
+    }
+    
+    function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+    
+    // Update sort function
+    function updateSort(sortValue) {
+        const currentUrl = new URL(window.location.href);
+        currentUrl.searchParams.set('sort', sortValue);
+        currentUrl.searchParams.set('page', '1');
+        window.location.href = currentUrl.toString();
+    }
+    
+    // Close modal on outside click
+    window.onclick = function(event) {
+        const modal = document.getElementById('reviewsModal');
+        if (event.target === modal) {
+            closeReviewsModal();
+        }
+    }
+</script>
 {% endblock %}

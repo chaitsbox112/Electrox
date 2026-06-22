@@ -2,31 +2,145 @@
 
 {% block title %}Order Confirmation - ElectroShop{% endblock %}
 
+{% block extra_css %}
+<style>
+    .confirmation-container {
+        margin-top: 80px;
+        margin-bottom: 50px;
+    }
+    
+    .confirmation-card {
+        border: none;
+        border-radius: 20px;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+        overflow: hidden;
+    }
+    
+    .success-icon {
+        font-size: 5rem;
+        color: #28a745;
+        margin-bottom: 20px;
+    }
+    
+    .order-details {
+        background: #f8f9fa;
+        border-radius: 12px;
+        padding: 20px;
+        margin: 20px 0;
+    }
+    
+    .detail-row {
+        display: flex;
+        justify-content: space-between;
+        padding: 8px 0;
+        border-bottom: 1px solid #dee2e6;
+    }
+    
+    .detail-row:last-child {
+        border-bottom: none;
+    }
+    
+    .order-items-table {
+        margin: 20px 0;
+    }
+    
+    .order-items-table th {
+        background: #f8f9fa;
+        padding: 12px;
+    }
+    
+    .order-items-table td {
+        padding: 12px;
+        vertical-align: middle;
+    }
+</style>
+{% endblock %}
+
 {% block content %}
-<div class="container mt-4">
-    <div class="row justify-content-center">
-        <div class="col-md-8">
-            <div class="card text-center">
-                <div class="card-body p-5">
-                    <i class="fas fa-check-circle fa-5x text-success mb-3"></i>
-                    <h2 class="mb-3">Order Placed Successfully!</h2>
-                    <p class="lead">Thank you for shopping with ElectroShop, {{ order.full_name }}!</p>
-                    
-                    <div class="alert alert-success">
-                        <strong>Order #{{ order.id }}</strong><br>
-                        Total Amount: <strong>₹{{ order.total_amount }}</strong>
-                    </div>
-                    
-                    <p>We have sent a confirmation email to <strong>{{ order.email }}</strong></p>
-                    <p>You can track your order status in your account.</p>
-                    
-                    <div class="mt-4">
-                        <a href="{% url 'my_orders' %}" class="btn btn-primary">
-                            <i class="fas fa-box"></i> View My Orders
-                        </a>
-                        <a href="{% url 'home' %}" class="btn btn-outline-secondary">
-                            <i class="fas fa-home"></i> Continue Shopping
-                        </a>
+<div class="confirmation-container">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-md-10">
+                <div class="card confirmation-card">
+                    <div class="card-body p-4 p-md-5 text-center">
+                        <i class="fas fa-check-circle success-icon"></i>
+                        <h2 class="mb-3">Order Placed Successfully!</h2>
+                        <p class="lead">Thank you for your purchase, {{ order.full_name }}!</p>
+                        <p>Your order has been received and is being processed.</p>
+                        
+                        <div class="order-details text-start">
+                            <h5 class="mb-3">Order Details</h5>
+                            <div class="detail-row">
+                                <strong>Order Number:</strong>
+                                <span>#{{ order.id }}</span>
+                            </div>
+                            <div class="detail-row">
+                                <strong>Order Date:</strong>
+                                <span>{{ order.created_at|date:"F j, Y, g:i a" }}</span>
+                            </div>
+                            <div class="detail-row">
+                                <strong>Payment Method:</strong>
+                                <span>{{ order.get_payment_method_display }}</span>
+                            </div>
+                            <div class="detail-row">
+                                <strong>Order Status:</strong>
+                                <span class="badge bg-warning">Pending</span>
+                            </div>
+                        </div>
+                        
+                        <div class="order-details text-start">
+                            <h5 class="mb-3">Shipping Address</h5>
+                            <p class="mb-0">{{ order.full_name }}</p>
+                            <p class="mb-0">{{ order.address }}</p>
+                            <p class="mb-0">Phone: {{ order.phone }}</p>
+                            <p class="mb-0">Email: {{ order.email }}</p>
+                        </div>
+                        
+                        <div class="order-items-table">
+                            <h5 class="mb-3 text-start">Items Ordered</h5>
+                            <div class="table-responsive">
+                                <table class="table table-bordered">
+                                    <thead>
+                                        <tr>
+                                            <th>Product</th>
+                                            <th>Quantity</th>
+                                            <th>Price</th>
+                                            <th>Total</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for item in order_items %}
+                                        <tr>
+                                            <td>{{ item.product.name }}</td>
+                                            <td>{{ item.quantity }}</td>
+                                            <td>₹{{ item.price }}</td>
+                                            <td>₹{{ item.get_total_price }}</td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                    <tfoot>
+                                        <tr>
+                                            <td colspan="3" class="text-end"><strong>Total:</strong></td>
+                                            <td><strong>₹{{ order.total_amount }}</strong></td>
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                            </div>
+                        </div>
+                        
+                        <div class="alert alert-info mt-3">
+                            <i class="fas fa-envelope me-2"></i>
+                            A confirmation email has been sent to your email address.
+                        </div>
+                        
+                        <div class="mt-4">
+                            <a href="{% url 'home' %}" class="btn btn-primary me-2">
+                                <i class="fas fa-home"></i> Continue Shopping
+                            </a>
+                            <a href="{% url 'my_orders' %}" class="btn btn-outline-primary">
+                                <i class="fas fa-box"></i> View My Orders
+                            </a>
+                        </div>
                     </div>
                 </div>
             </div>

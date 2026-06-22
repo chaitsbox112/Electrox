@@ -3,6 +3,7 @@
 {% block title %}Request Repair - ElectroShop{% endblock %}
 
 {% block content %}
+
 <div class="container mt-4">
     <div class="row justify-content-center">
         <div class="col-md-8">
@@ -13,9 +14,23 @@
                 <div class="card-body">
                     <p class="text-muted">Fill out the form below to request repair service. Our technician will contact you within 24 hours.</p>
                     
-                    <form method="post">
+                    <!-- ✅ Added enctype="multipart/form-data" for file uploads -->
+                    <form method="post" enctype="multipart/form-data">
                         {% csrf_token %}
-                        
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Full Name *</label>
+                                <input type="text" name="full_name" class="form-control" value="{{ request.user.get_full_name }}" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Phone Number *</label>
+                                <input type="tel" name="phone" class="form-control" placeholder="Your contact number" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Email *</label>
+                                <input type="email" name="email" class="form-control" value="{{ request.user.email }}" required>
+                            </div>
+                        </div>
                         <div class="row">
                             <div class="col-md-6 mb-3">
                                 <label class="form-label">Product Type *</label>
@@ -43,6 +58,55 @@
                                 <textarea name="issue_description" class="form-control" rows="4" placeholder="Please describe the problem in detail" required></textarea>
                             </div>
                             
+                            <!-- ✅ NEW: Image and Video Upload Section -->
+                            <div class="col-12 mb-3">
+                                <div class="card border-dashed p-3 bg-light">
+                                    <h6 class="mb-2"><i class="fas fa-paperclip"></i> Upload Photos & Videos</h6>
+                                    <p class="text-muted small">Upload images or videos of the issue to help us diagnose faster. (Optional)</p>
+                                    
+                                    <div class="row">
+                                        <!-- Image Upload -->
+                                        <div class="col-md-6 mb-2">
+                                            <label for="image" class="form-label fw-bold">
+                                                <i class="fas fa-image text-primary"></i> Image (Max 10MB)
+                                            </label>
+                                            <input type="file" class="form-control" id="image" name="image" 
+                                                   accept="image/*" onchange="previewImage(event)">
+                                            <small class="text-muted">JPG, PNG, GIF, WebP</small>
+                                            
+                                            <!-- Image Preview -->
+                                            <div id="imagePreview" class="mt-2 d-none">
+                                                <img id="previewImg" src="#" alt="Preview" class="img-fluid rounded" style="max-height: 150px; border: 1px solid #ddd;">
+                                                <button type="button" class="btn btn-sm btn-danger mt-1" onclick="removeImage()">
+                                                    <i class="fas fa-times"></i> Remove
+                                                </button>
+                                            </div>
+                                        </div>
+                                        
+                                        <!-- Video Upload -->
+                                        <div class="col-md-6 mb-2">
+                                            <label for="video" class="form-label fw-bold">
+                                                <i class="fas fa-video text-danger"></i> Video (Max 50MB)
+                                            </label>
+                                            <input type="file" class="form-control" id="video" name="video" 
+                                                   accept="video/*" onchange="previewVideo(event)">
+                                            <small class="text-muted">MP4, MOV, AVI, WebM</small>
+                                            
+                                            <!-- Video Preview -->
+                                            <div id="videoPreview" class="mt-2 d-none">
+                                                <video id="previewVideo" controls class="img-fluid rounded" style="max-height: 150px; border: 1px solid #ddd;">
+                                                    <source id="videoSource" src="#" type="video/mp4">
+                                                    Your browser does not support the video tag.
+                                                </video>
+                                                <button type="button" class="btn btn-sm btn-danger mt-1" onclick="removeVideo()">
+                                                    <i class="fas fa-times"></i> Remove
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
                             <div class="col-12 mb-3">
                                 <div class="form-check">
                                     <input type="checkbox" name="pickup_required" class="form-check-input" id="pickupCheckbox">
@@ -54,7 +118,7 @@
                             
                             <div class="col-12 mb-3" id="pickupAddressDiv" style="display: none;">
                                 <label class="form-label">Pickup Address</label>
-                                <textarea name="pickup_address" class="form-control" rows="2" placeholder="Your complete address for pickup"></textarea>
+                                <textarea name="address" class="form-control" rows="2" placeholder="Your complete address for pickup"></textarea>
                             </div>
                         </div>
                         
@@ -79,10 +143,137 @@
     </div>
 </div>
 
+{% block extra_css %}
+<style>
+    .border-dashed {
+        border: 2px dashed #dee2e6;
+        border-radius: 8px;
+    }
+    .border-dashed:hover {
+        border-color: #28a745;
+        background-color: #f8fff8;
+    }
+    
+    /* File input styling */
+    input[type="file"] {
+        cursor: pointer;
+    }
+    input[type="file"]::file-selector-button {
+        padding: 6px 16px;
+        border-radius: 4px;
+        border: none;
+        background-color: #28a745;
+        color: white;
+        cursor: pointer;
+        font-weight: 500;
+        transition: background-color 0.2s;
+    }
+    input[type="file"]::file-selector-button:hover {
+        background-color: #218838;
+    }
+    
+    /* Preview styling */
+    #imagePreview, #videoPreview {
+        background: #fff;
+        padding: 8px;
+        border-radius: 8px;
+        border: 1px solid #dee2e6;
+    }
+</style>
+{% endblock %}
+
+{% block extra_js %}
 <script>
-    document.getElementById('pickupCheckbox').addEventListener('change', function() {
-        var addressDiv = document.getElementById('pickupAddressDiv');
-        addressDiv.style.display = this.checked ? 'block' : 'none';
+    // ============================================
+    // 1. Toggle Pickup Address
+    // ============================================
+    document.addEventListener('DOMContentLoaded', function() {
+        const pickupCheckbox = document.getElementById('pickupCheckbox');
+        const pickupAddressDiv = document.getElementById('pickupAddressDiv');
+        
+        if (pickupCheckbox && pickupAddressDiv) {
+            const addressTextarea = pickupAddressDiv.querySelector('textarea');
+            
+            pickupCheckbox.addEventListener('change', function() {
+                if (this.checked) {
+                    pickupAddressDiv.style.display = 'block';
+                    if (addressTextarea) {
+                        addressTextarea.required = true;
+                    }
+                } else {
+                    pickupAddressDiv.style.display = 'none';
+                    if (addressTextarea) {
+                        addressTextarea.required = false;
+                        addressTextarea.value = '';
+                    }
+                }
+            });
+        }
     });
+    
+    // ============================================
+    // 2. Image Preview
+    // ============================================
+    function previewImage(event) {
+        const file = event.target.files[0];
+        if (file) {
+            // Validate file size (10MB)
+            if (file.size > 10 * 1024 * 1024) {
+                alert('Image file is too large. Maximum size is 10MB.');
+                event.target.value = '';
+                return;
+            }
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const preview = document.getElementById('imagePreview');
+                const img = document.getElementById('previewImg');
+                img.src = e.target.result;
+                preview.classList.remove('d-none');
+            }
+            reader.readAsDataURL(file);
+        }
+    }
+    
+    function removeImage() {
+        document.getElementById('image').value = '';
+        document.getElementById('imagePreview').classList.add('d-none');
+        document.getElementById('previewImg').src = '#';
+    }
+    
+    // ============================================
+    // 3. Video Preview
+    // ============================================
+    function previewVideo(event) {
+        const file = event.target.files[0];
+        if (file) {
+            // Validate file size (50MB)
+            if (file.size > 50 * 1024 * 1024) {
+                alert('Video file is too large. Maximum size is 50MB.');
+                event.target.value = '';
+                return;
+            }
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const preview = document.getElementById('videoPreview');
+                const video = document.getElementById('previewVideo');
+                const source = document.getElementById('videoSource');
+                source.src = e.target.result;
+                video.load();
+                preview.classList.remove('d-none');
+            }
+            reader.readAsDataURL(file);
+        }
+    }
+    
+    function removeVideo() {
+        document.getElementById('video').value = '';
+        document.getElementById('videoPreview').classList.add('d-none');
+        document.getElementById('videoSource').src = '#';
+        document.getElementById('previewVideo').load();
+    }
 </script>
+{% endblock %}
+
 {% endblock %}

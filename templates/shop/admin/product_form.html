@@ -1,97 +1,595 @@
 {% extends 'shop/admin/base_admin.html' %}
 
 {% block admin_content %}
-<div class="row justify-content-center">
-    <div class="col-md-8">
-        <div class="table-container">
-            <h2><i class="fas fa-{% if product %}edit{% else %}plus{% endif %}"></i> {{ title }}</h2>
-            <hr>
+<div class="container mt-4">
+    <div class="card">
+        <div class="card-header bg-primary text-white">
+            <h4 class="mb-0">{{ title }}</h4>
+        </div>
+        <div class="card-body">
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
             
-            <form method="post" enctype="multipart/form-data">
+            {% if form.errors %}
+                <div class="alert alert-danger">
+                    <strong>Please correct the following errors:</strong>
+                    <ul>
+                        {% for field in form %}
+                            {% for error in field.errors %}
+                                <li>{{ field.label }}: {{ error }}</li>
+                            {% endfor %}
+                        {% endfor %}
+                        {% for error in form.non_field_errors %}
+                            <li>{{ error }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            {% endif %}
+            
+            <form method="post" enctype="multipart/form-data" id="productForm">
                 {% csrf_token %}
                 
                 <div class="row">
                     <div class="col-md-6 mb-3">
-                        <label class="form-label">Product Name *</label>
-                        <input type="text" name="name" class="form-control" value="{{ product.name|default:'' }}" required>
-                    </div>
-                    
-                    <div class="col-md-6 mb-3">
-                        <label class="form-label">Slug *</label>
-                        <input type="text" name="slug" class="form-control" value="{{ product.slug|default:'' }}" required>
-                        <small class="text-muted">URL friendly name (no spaces)</small>
-                    </div>
-                    
-                    <div class="col-md-6 mb-3">
                         <label class="form-label">Category *</label>
-                        <select name="category" class="form-select" required>
-                            <option value="">Select Category</option>
-                            {% for category in categories %}
-                                <option value="{{ category.id }}" {% if product.category.id == category.id %}selected{% endif %}>
-                                    {{ category.name }}
-                                </option>
-                            {% endfor %}
-                        </select>
+                        {{ form.category }}
+                        <small class="text-muted">Select a category for this product</small>
+                    </div>
+                    
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Product Name *</label>
+                        {{ form.name }}
                     </div>
                     
                     <div class="col-md-6 mb-3">
                         <label class="form-label">Brand *</label>
-                        <input type="text" name="brand" class="form-control" value="{{ product.brand|default:'' }}" required>
+                        {{ form.brand }}
                     </div>
                     
                     <div class="col-md-6 mb-3">
-                        <label class="form-label">Price (₹) *</label>
-                        <input type="number" name="price" class="form-control" step="0.01" value="{{ product.price|default:'' }}" required>
+                        <label class="form-label">Price *</label>
+                        {{ form.price }}
                     </div>
                     
                     <div class="col-md-6 mb-3">
                         <label class="form-label">Stock Quantity *</label>
-                        <input type="number" name="stock" class="form-control" value="{{ product.stock|default:'0' }}" required>
+                        {{ form.stock }}
+                        <small class="text-muted">Product will be available if stock > 0</small>
                     </div>
                     
                     <div class="col-md-6 mb-3">
                         <label class="form-label">Condition</label>
-                        <select name="condition" class="form-select">
-                            <option value="new" {% if product.condition == 'new' %}selected{% endif %}>New</option>
-                            <option value="refurbished" {% if product.condition == 'refurbished' %}selected{% endif %}>Refurbished</option>
-                            <option value="used" {% if product.condition == 'used' %}selected{% endif %}>Used</option>
-                        </select>
+                        {{ form.condition }}
                     </div>
                     
                     <div class="col-md-6 mb-3">
-                        <label class="form-label">Warranty (months)</label>
-                        <input type="number" name="warranty_months" class="form-control" value="{{ product.warranty_months|default:'12' }}">
+                        <label class="form-label">Model Number</label>
+                        {{ form.model_number }}
+                    </div>
+                    
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Warranty (Months)</label>
+                        {{ form.warranty_months }}
+                    </div>
+                    
+                    <!-- Top Highlights Section - Amazon Style -->
+                    <div class="col-12 mb-3">
+                        <label class="form-label fw-bold">
+                            <i class="fas fa-star" style="color: #ff8c00;"></i> Top Highlights 
+                            <small class="text-muted">(Key features that will appear above the description)</small>
+                        </label>
+                        
+                        <div class="highlights-container" id="highlightsContainer">
+                            <div class="highlights-list" id="highlightsList">
+                                <!-- Highlights will be dynamically added here -->
+                            </div>
+                            
+                            <div class="add-highlight-box mt-2">
+                                <input type="text" 
+                                       id="highlightInput" 
+                                       class="form-control" 
+                                       placeholder="e.g., 4K Ultra HD Resolution, 120Hz Refresh Rate, Built-in Wi-Fi, 3 HDMI Ports..."
+                                       onkeypress="handleHighlightKeyPress(event)">
+                                <button type="button" class="btn btn-outline-primary" onclick="addHighlight()">
+                                    <i class="fas fa-plus"></i> Add Highlight
+                                </button>
+                            </div>
+                            <small class="text-muted d-block mt-1">
+                                <i class="fas fa-info-circle"></i> Add key features that will be displayed as bullet points above the product description
+                            </small>
+                        </div>
                     </div>
                     
                     <div class="col-12 mb-3">
                         <label class="form-label">Description *</label>
-                        <textarea name="description" class="form-control" rows="4" required>{{ product.description|default:'' }}</textarea>
+                        {{ form.description }}
+                        <small class="text-muted">Detailed product description (will appear below the highlights)</small>
                     </div>
                     
-                    <div class="col-md-6 mb-3">
+                    <div class="col-12 mb-3">
                         <label class="form-label">Product Image</label>
-                        <input type="file" name="image" class="form-control" accept="image/*">
-                        {% if product.image %}
-                            <small class="text-muted">Current: {{ product.image.name }}</small>
+                        {% if product and product.image %}
+                            <div class="mb-2">
+                                <img src="{{ product.image.url }}" style="max-height: 100px; border-radius: 8px;">
+                                <br>
+                                <small class="text-muted">Current image. Upload new to replace.</small>
+                            </div>
                         {% endif %}
-                    </div>
-                    
-                    <div class="col-md-6 mb-3">
-                        <div class="form-check mt-4">
-                            <input type="checkbox" name="is_available" class="form-check-input" id="available" {% if product.is_available %}checked{% endif %}>
-                            <label class="form-check-label" for="available">Available for sale</label>
-                        </div>
+                        {{ form.image }}
                     </div>
                 </div>
                 
+                <!-- Hidden field to store highlights as JSON -->
+                <input type="hidden" name="highlights_json" id="highlightsJson" value="">
+                
                 <div class="mt-3">
-                    <button type="submit" class="btn btn-success">
-                        <i class="fas fa-save"></i> Save Product
+                    <button type="submit" class="btn btn-primary" onclick="saveHighlightsBeforeSubmit()">
+                        <i class="fas fa-save"></i> {% if product %}Update{% else %}Create{% endif %} Product
                     </button>
                     <a href="{% url 'admin_products' %}" class="btn btn-secondary">Cancel</a>
                 </div>
             </form>
         </div>
     </div>
+    
+    {% if product %}
+    <div class="card mt-4">
+        <div class="card-header bg-info text-white">
+            <h5 class="mb-0">Product Status</h5>
+        </div>
+        <div class="card-body">
+            <p><strong>Current Stock:</strong> {{ product.stock }}</p>
+            <p><strong>Available Status:</strong> 
+                {% if product.is_available %}
+                    <span class="badge bg-success">Available</span>
+                {% else %}
+                    <span class="badge bg-danger">Not Available</span>
+                {% endif %}
+            </p>
+            <p><strong>Current Highlights:</strong> 
+                <span id="currentHighlightsCount" class="badge bg-primary">0</span>
+            </p>
+            <p class="text-muted small">
+                <i class="fas fa-info-circle"></i> 
+                Product availability is automatically set based on stock quantity.
+                If stock > 0, product will be available to customers.
+            </p>
+        </div>
+    </div>
+    {% endif %}
 </div>
+
+<style>
+    .highlights-container {
+        background: #f8f9fa;
+        border: 1px solid #dee2e6;
+        border-radius: 10px;
+        padding: 15px;
+        margin-top: 5px;
+    }
+    
+    .highlights-list {
+        min-height: 60px;
+        margin-bottom: 15px;
+    }
+    
+    .highlight-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        background: white;
+        border: 1px solid #e0e0e0;
+        border-radius: 8px;
+        padding: 10px 12px;
+        margin-bottom: 8px;
+        transition: all 0.3s ease;
+        animation: slideIn 0.3s ease;
+    }
+    
+    @keyframes slideIn {
+        from {
+            opacity: 0;
+            transform: translateX(-10px);
+        }
+        to {
+            opacity: 1;
+            transform: translateX(0);
+        }
+    }
+    
+    .highlight-item:hover {
+        background: #fff9e6;
+        border-color: #ff8c00;
+        transform: translateX(5px);
+    }
+    
+    .highlight-text {
+        flex: 1;
+        font-size: 14px;
+        color: #333;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    
+    .highlight-text i {
+        color: #28a745;
+        font-size: 16px;
+    }
+    
+    .highlight-actions {
+        display: flex;
+        gap: 8px;
+    }
+    
+    .highlight-actions button {
+        padding: 4px 10px;
+        font-size: 12px;
+        border-radius: 6px;
+        transition: all 0.2s;
+    }
+    
+    .highlight-actions .btn-edit:hover {
+        background: #ffc107;
+        border-color: #ffc107;
+        color: #000;
+    }
+    
+    .highlight-actions .btn-delete:hover {
+        background: #dc3545;
+        border-color: #dc3545;
+        color: white;
+    }
+    
+    .add-highlight-box {
+        display: flex;
+        gap: 10px;
+        border-top: 1px dashed #dee2e6;
+        padding-top: 15px;
+        margin-top: 5px;
+    }
+    
+    .add-highlight-box input {
+        flex: 1;
+        border-radius: 8px;
+        border: 1px solid #dee2e6;
+        padding: 10px 12px;
+        font-size: 14px;
+        transition: all 0.3s;
+    }
+    
+    .add-highlight-box input:focus {
+        outline: none;
+        border-color: #ff8c00;
+        box-shadow: 0 0 0 3px rgba(255,140,0,0.1);
+    }
+    
+    .empty-highlights {
+        text-align: center;
+        color: #999;
+        padding: 20px;
+        font-style: italic;
+        background: white;
+        border-radius: 8px;
+        border: 1px dashed #dee2e6;
+    }
+    
+    .empty-highlights i {
+        font-size: 32px;
+        margin-bottom: 10px;
+        display: block;
+        color: #ddd;
+    }
+    
+    .form-control:focus {
+        border-color: #80bdff;
+        box-shadow: 0 0 0 0.2rem rgba(0,123,255,.25);
+    }
+    
+    .alert {
+        margin-bottom: 1rem;
+    }
+    
+    .card {
+        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+    
+    /* Preview section */
+    .highlights-preview {
+        margin-top: 10px;
+        padding: 10px;
+        background: #e8f5e9;
+        border-radius: 8px;
+        display: none;
+    }
+    
+    .highlights-preview.show {
+        display: block;
+        animation: fadeIn 0.5s ease;
+    }
+    
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(-10px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    
+    .preview-title {
+        font-size: 12px;
+        font-weight: 600;
+        color: #2e7d32;
+        margin-bottom: 8px;
+    }
+    
+    .preview-badge {
+        display: inline-block;
+        background: #ff8c00;
+        color: white;
+        padding: 2px 8px;
+        border-radius: 12px;
+        font-size: 11px;
+        margin-right: 8px;
+    }
+</style>
+
+<script>
+    // Highlights Management
+    let highlights = [];
+    
+    // Load existing highlights from localStorage or from server
+    function loadHighlights() {
+        {% if product %}
+            const productId = {{ product.id }};
+            const key = `product_highlights_${productId}`;
+            const stored = localStorage.getItem(key);
+            if (stored) {
+                highlights = JSON.parse(stored);
+            } else {
+                // If no highlights in localStorage, check if product has highlights field
+                {% if product.highlights %}
+                    highlights = {{ product.highlights|safe }};
+                {% else %}
+                    highlights = [];
+                {% endif %}
+            }
+        {% else %}
+            highlights = [];
+        {% endif %}
+        renderHighlights();
+    }
+    
+    // Render highlights list
+    function renderHighlights() {
+        const container = document.getElementById('highlightsList');
+        const countSpan = document.getElementById('currentHighlightsCount');
+        
+        if (countSpan) {
+            countSpan.innerText = highlights.length;
+        }
+        
+        if (highlights.length === 0) {
+            container.innerHTML = `
+                <div class="empty-highlights">
+                    <i class="fas fa-lightbulb"></i>
+                    <p>No highlights added yet.</p>
+                    <small class="text-muted">Add key features that will appear above the product description (like Amazon).</small>
+                </div>
+            `;
+            return;
+        }
+        
+        let html = '';
+        highlights.forEach((highlight, index) => {
+            html += `
+                <div class="highlight-item" data-index="${index}">
+                    <div class="highlight-text">
+                        <i class="fas fa-check-circle"></i>
+                        <span>${escapeHtml(highlight)}</span>
+                    </div>
+                    <div class="highlight-actions">
+                        <button type="button" class="btn btn-sm btn-outline-warning btn-edit" onclick="editHighlight(${index})" title="Edit">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-danger btn-delete" onclick="deleteHighlight(${index})" title="Delete">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+            `;
+        });
+        
+        container.innerHTML = html;
+    }
+    
+    function addHighlight() {
+        const input = document.getElementById('highlightInput');
+        const highlightText = input.value.trim();
+        
+        if (!highlightText) {
+            alert('Please enter a highlight');
+            return;
+        }
+        
+        highlights.push(highlightText);
+        input.value = '';
+        renderHighlights();
+        
+        // Show success feedback
+        input.style.borderColor = '#28a745';
+        setTimeout(() => {
+            input.style.borderColor = '#dee2e6';
+        }, 1000);
+    }
+    
+    function editHighlight(index) {
+        const currentText = highlights[index];
+        const newText = prompt('Edit highlight:', currentText);
+        
+        if (newText && newText.trim()) {
+            highlights[index] = newText.trim();
+            renderHighlights();
+        }
+    }
+    
+    function deleteHighlight(index) {
+        if (confirm('Remove this highlight?')) {
+            highlights.splice(index, 1);
+            renderHighlights();
+        }
+    }
+    
+    function handleHighlightKeyPress(event) {
+        if (event.key === 'Enter') {
+            addHighlight();
+        }
+    }
+    
+    function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+    
+    // Save highlights to localStorage before form submission
+    function saveHighlightsBeforeSubmit() {
+        if (highlights.length > 0) {
+            {% if product %}
+                const productId = {{ product.id }};
+                const key = `product_highlights_${productId}`;
+                localStorage.setItem(key, JSON.stringify(highlights));
+            {% else %}
+                // For new products, store temporarily and save after creation
+                sessionStorage.setItem('temp_product_highlights', JSON.stringify(highlights));
+            {% endif %}
+        }
+        
+        // Also set the hidden field value for server-side storage (if you want to save to database)
+        document.getElementById('highlightsJson').value = JSON.stringify(highlights);
+        
+        return true;
+    }
+    
+    // Check for temporary highlights when editing a new product
+    function checkForTempHighlights() {
+        const tempHighlights = sessionStorage.getItem('temp_product_highlights');
+        if (tempHighlights && (!highlights || highlights.length === 0)) {
+            highlights = JSON.parse(tempHighlights);
+            renderHighlights();
+            sessionStorage.removeItem('temp_product_highlights');
+        }
+    }
+    
+    // Auto-generate slug from name (if needed)
+    document.addEventListener('DOMContentLoaded', function() {
+        loadHighlights();
+        checkForTempHighlights();
+        
+        const nameField = document.querySelector('#id_name');
+        const slugField = document.querySelector('#id_slug');
+        
+        if (nameField && slugField && !slugField.value) {
+            nameField.addEventListener('blur', function() {
+                if (!slugField.value) {
+                    let slug = nameField.value.toLowerCase()
+                        .replace(/[^\w\s-]/g, '')
+                        .replace(/\s+/g, '-')
+                        .replace(/--+/g, '-')
+                        .trim();
+                    slugField.value = slug;
+                }
+            });
+        }
+        
+        // Add input validation feedback
+        const highlightInput = document.getElementById('highlightInput');
+        if (highlightInput) {
+            highlightInput.addEventListener('focus', function() {
+                this.placeholder = 'e.g., 4K Resolution, 120Hz Refresh Rate, Bluetooth 5.0...';
+            });
+            
+            highlightInput.addEventListener('blur', function() {
+                this.placeholder = 'e.g., 4K Ultra HD Resolution, 120Hz Refresh Rate, Built-in Wi-Fi...';
+            });
+        }
+        
+        // Preview section - show live preview of how highlights will look
+        const previewDiv = document.createElement('div');
+        previewDiv.className = 'highlights-preview';
+        previewDiv.innerHTML = `
+            <div class="preview-title">
+                <span class="preview-badge">Live Preview</span> How highlights will appear on product page:
+            </div>
+            <div id="livePreview"></div>
+        `;
+        
+        const container = document.querySelector('.highlights-container');
+        if (container && !document.querySelector('.highlights-preview')) {
+            container.appendChild(previewDiv);
+        }
+    });
+</script>
+
+<!-- Optional: Add this to your product detail page template to display highlights -->
+<!-- 
+In your product_detail.html template, add this code where you want highlights to appear:
+
+{% if product_highlights and product_highlights|length > 0 %}
+<div class="product-highlights-section mb-4">
+    <div class="card">
+        <div class="card-body">
+            <h5 class="card-title">
+                <i class="fas fa-star" style="color: #ff8c00;"></i> Top Highlights
+            </h5>
+            <ul class="highlights-list">
+                {% for highlight in product_highlights %}
+                    <li><i class="fas fa-check-circle" style="color: #28a745;"></i> {{ highlight }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+</div>
+{% endif %}
+-->
+
+<style>
+    .btn-edit:hover {
+        background-color: #ffc107;
+        border-color: #ffc107;
+    }
+    
+    .btn-delete:hover {
+        background-color: #dc3545;
+        border-color: #dc3545;
+    }
+    
+    .highlight-item {
+        animation: slideIn 0.3s ease;
+    }
+    
+    @keyframes slideIn {
+        from {
+            opacity: 0;
+            transform: translateX(-20px);
+        }
+        to {
+            opacity: 1;
+            transform: translateX(0);
+        }
+    }
+    
+    .btn-outline-warning {
+        color: #ffc107;
+        border-color: #ffc107;
+    }
+    
+    .btn-outline-warning:hover {
+        background-color: #ffc107;
+        color: #000;
+    }
+</style>
 {% endblock %}

@@ -1,0 +1,23 @@
+# .dockerignore
+.git
+.gitignore
+__pychacehe__
+*.pyc
+*.pyo
+*.pyd
+*.log
+*.sqlite3
+.env
+.venv
+venv/
+env/
+media/
+staticfiles/
+.DS_Store
+*.md
+.vscode/
+.idea/
+*.swp
+*.swo
+__pycache__/
+*.py[cod]

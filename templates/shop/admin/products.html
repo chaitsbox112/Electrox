@@ -1,66 +1,1181 @@
 {% extends 'shop/admin/base_admin.html' %}
 
 {% block admin_content %}
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h2><i class="fas fa-box"></i> Products</h2>
+<style>
+    /* Mobile responsive styles */
+    .products-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+        flex-wrap: wrap;
+        gap: 15px;
+    }
+    
+    .products-header h2 {
+        margin: 0;
+        font-size: 1.5rem;
+    }
+    
+    /* Filter Bar Styles */
+    .filter-bar {
+        background: white;
+        border-radius: 12px;
+        padding: 1rem;
+        margin-bottom: 1.5rem;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1rem;
+        align-items: flex-end;
+    }
+    
+    .filter-group {
+        flex: 1;
+        min-width: 150px;
+    }
+    
+    .filter-group label {
+        display: block;
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        font-weight: 600;
+        color: #6c757d;
+        margin-bottom: 0.25rem;
+    }
+    
+    .filter-group select,
+    .filter-group input {
+        width: 100%;
+        padding: 0.5rem;
+        border: 1px solid #dee2e6;
+        border-radius: 8px;
+        font-size: 0.875rem;
+    }
+    
+    .filter-actions {
+        display: flex;
+        gap: 0.5rem;
+    }
+    
+    /* Stats Cards */
+    .stats-cards {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1rem;
+        margin-bottom: 1.5rem;
+    }
+    
+    .stat-card {
+        background: white;
+        border-radius: 12px;
+        padding: 1rem;
+        text-align: center;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+    
+    .stat-card i {
+        font-size: 2rem;
+        color: #0d6efd;
+        margin-bottom: 0.5rem;
+    }
+    
+    .stat-card .stat-number {
+        font-size: 1.5rem;
+        font-weight: bold;
+    }
+    
+    .stat-card .stat-label {
+        color: #6c757d;
+        font-size: 0.875rem;
+    }
+    
+    /* Product image styling */
+    .product-image {
+        width: 50px;
+        height: 50px;
+        object-fit: cover;
+        border-radius: 8px;
+        background-color: #f8f9fa;
+        display: block;
+    }
+    
+    .product-image-placeholder {
+        width: 50px;
+        height: 50px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background-color: #f8f9fa;
+        border-radius: 8px;
+        color: #adb5bd;
+    }
+    
+    /* Stock badge */
+    .stock-low {
+        color: #dc3545;
+        font-weight: bold;
+    }
+    
+    .stock-normal {
+        color: #28a745;
+    }
+    
+    .stock-out {
+        color: #dc3545;
+        font-weight: bold;
+    }
+    
+    /* Action buttons */
+    .action-buttons {
+        display: flex;
+        gap: 5px;
+        flex-wrap: wrap;
+    }
+    
+    /* Highlights Badge in Product List */
+    .highlights-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+        font-size: 0.7rem;
+        background: #e8f5e9;
+        color: #2e7d32;
+        padding: 0.2rem 0.5rem;
+        border-radius: 12px;
+        margin-top: 4px;
+        cursor: pointer;
+    }
+    
+    .highlights-badge i {
+        font-size: 0.65rem;
+    }
+    
+    .highlights-badge:hover {
+        background: #c8e6c9;
+    }
+    
+    /* Review Summary Badge */
+    .review-summary {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+        font-size: 0.75rem;
+        background: #f8f9fa;
+        padding: 0.25rem 0.5rem;
+        border-radius: 20px;
+        cursor: pointer;
+    }
+    
+    .review-summary:hover {
+        background: #e9ecef;
+    }
+    
+    .review-stars {
+        color: #ffc107;
+    }
+    
+    /* Modal Styles */
+    .modal {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0,0,0,0.5);
+        z-index: 1000;
+        justify-content: center;
+        align-items: center;
+    }
+    
+    .modal.active {
+        display: flex;
+    }
+    
+    .modal-content {
+        background: white;
+        border-radius: 16px;
+        max-width: 600px;
+        width: 90%;
+        max-height: 80vh;
+        overflow-y: auto;
+        padding: 1.5rem;
+    }
+    
+    .modal-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1rem;
+        padding-bottom: 0.5rem;
+        border-bottom: 1px solid #eee;
+    }
+    
+    .modal-header .close {
+        font-size: 1.5rem;
+        cursor: pointer;
+        background: none;
+        border: none;
+    }
+    
+    /* Highlights Modal specific styles */
+    .highlights-list-container {
+        margin-bottom: 20px;
+    }
+    
+    .highlight-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        background: #f8f9fa;
+        padding: 10px 12px;
+        margin-bottom: 8px;
+        border-radius: 8px;
+        border-left: 3px solid #28a745;
+    }
+    
+    .highlight-text {
+        flex: 1;
+        font-size: 14px;
+    }
+    
+    .highlight-text i {
+        color: #28a745;
+        margin-right: 8px;
+    }
+    
+    .highlight-actions {
+        display: flex;
+        gap: 8px;
+    }
+    
+    .highlight-actions button {
+        padding: 4px 8px;
+        font-size: 12px;
+    }
+    
+    .add-highlight-section {
+        border-top: 1px solid #dee2e6;
+        padding-top: 15px;
+        margin-top: 10px;
+    }
+    
+    .add-highlight-section h6 {
+        font-size: 14px;
+        font-weight: 600;
+        margin-bottom: 10px;
+    }
+    
+    .add-highlight-box {
+        display: flex;
+        gap: 10px;
+    }
+    
+    .add-highlight-box input {
+        flex: 1;
+        padding: 8px 12px;
+        border: 1px solid #dee2e6;
+        border-radius: 6px;
+        font-size: 14px;
+    }
+    
+    .add-highlight-box input:focus {
+        outline: none;
+        border-color: #0d6efd;
+        box-shadow: 0 0 0 2px rgba(13,110,253,0.1);
+    }
+    
+    .empty-highlights {
+        text-align: center;
+        color: #6c757d;
+        padding: 20px;
+        font-style: italic;
+    }
+    
+    /* Review item styles */
+    .review-item {
+        border-bottom: 1px solid #eee;
+        padding: 1rem 0;
+    }
+    
+    .review-item:last-child {
+        border-bottom: none;
+    }
+    
+    .review-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        margin-bottom: 0.5rem;
+    }
+    
+    .reviewer-name {
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    
+    .review-stars-display {
+        color: #ffc107;
+        font-size: 0.875rem;
+    }
+    
+    .review-date {
+        font-size: 0.75rem;
+        color: #6c757d;
+    }
+    
+    .review-comment {
+        color: #495057;
+        line-height: 1.5;
+        margin-top: 0.5rem;
+    }
+    
+    .admin-reply {
+        background: #e7f1ff;
+        border-radius: 8px;
+        padding: 0.75rem;
+        margin-top: 0.75rem;
+        font-size: 0.875rem;
+        border-left: 3px solid #0d6efd;
+    }
+    
+    .reply-form {
+        margin-top: 0.75rem;
+    }
+    
+    /* Mobile responsive table */
+    @media (max-width: 768px) {
+        .table-container {
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+        
+        .products-header h2 {
+            font-size: 1.2rem;
+        }
+        
+        .btn-success {
+            padding: 6px 12px;
+            font-size: 0.8rem;
+        }
+        
+        .filter-group {
+            min-width: calc(50% - 0.5rem);
+        }
+        
+        .stats-cards {
+            grid-template-columns: repeat(2, 1fr);
+        }
+        
+        @media (max-width: 576px) {
+            .desktop-only {
+                display: none;
+            }
+            
+            .filter-group {
+                min-width: 100%;
+            }
+            
+            .filter-actions {
+                width: 100%;
+            }
+            
+            .filter-actions .btn {
+                flex: 1;
+            }
+            
+            .stats-cards {
+                grid-template-columns: 1fr;
+            }
+        }
+    }
+    
+    /* Hover effect on table rows */
+    .table tbody tr:hover {
+        background-color: #f8f9fa;
+        transition: background-color 0.3s;
+    }
+    
+    /* Product name with tooltip on hover */
+    .product-name {
+        max-width: 200px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    
+    .product-name:hover {
+        white-space: normal;
+        word-break: break-word;
+    }
+    
+    @media (min-width: 769px) {
+        .product-name {
+            max-width: 250px;
+        }
+    }
+    
+    .badge {
+        padding: 0.35rem 0.65rem;
+        border-radius: 50px;
+        font-size: 0.7rem;
+        font-weight: 500;
+    }
+    
+    .bg-success {
+        background-color: #28a745;
+        color: white;
+    }
+    
+    .bg-danger {
+        background-color: #dc3545;
+        color: white;
+    }
+    
+    .btn-sm {
+        padding: 0.35rem 0.7rem;
+        font-size: 0.75rem;
+        border-radius: 6px;
+    }
+    
+    .btn-outline-secondary {
+        background: transparent;
+        border: 1px solid #dee2e6;
+        color: #6c757d;
+    }
+    
+    .btn-outline-secondary:hover {
+        background: #f8f9fa;
+    }
+    
+    .text-warning {
+        color: #ffc107;
+    }
+    
+    .mt-2 {
+        margin-top: 0.5rem;
+    }
+    
+    .mb-2 {
+        margin-bottom: 0.5rem;
+    }
+    
+    .ms-2 {
+        margin-left: 0.5rem;
+    }
+</style>
+
+<div class="products-header">
+    <h2><i class="fas fa-box"></i> Products Management</h2>
     <a href="{% url 'admin_product_add' %}" class="btn btn-success">
         <i class="fas fa-plus"></i> Add New Product
     </a>
 </div>
 
-<div class="table-container">
-    <table class="table table-hover">
-        <thead>
-            <tr>
-                <th>Image</th>
-                <th>Name</th>
-                <th>Brand</th>
-                <th>Price</th>
-                <th>Stock</th>
-                <th>Status</th>
-                <th>Actions</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for product in products %}
-            <tr>
-                <td>
-                    {% if product.image %}
-                        <img src="{{ product.image.url }}" width="50" height="50" style="object-fit: cover; border-radius: 5px;">
-                    {% else %}
-                        <i class="fas fa-tv fa-2x text-muted"></i>
-                    {% endif %}
-                </td>
-                <td>{{ product.name|truncatechars:30 }}</td>
-                <td>{{ product.brand }}</td>
-                <td>₹{{ product.price }}</td>
-                <td>
-                    {% if product.stock < 10 %}
-                        <span class="text-danger fw-bold">{{ product.stock }}</span>
-                    {% else %}
-                        {{ product.stock }}
-                    {% endif %}
-                </td>
-                <td>
-                    {% if product.is_available %}
-                        <span class="badge bg-success">Available</span>
-                    {% else %}
-                        <span class="badge bg-danger">Out of Stock</span>
-                    {% endif %}
-                </td>
-                <td>
-                    <a href="{% url 'admin_product_edit' product.id %}" class="btn btn-sm btn-warning">
-                        <i class="fas fa-edit"></i>
-                    </a>
-                    <a href="{% url 'admin_product_delete' product.id %}" class="btn btn-sm btn-danger" onclick="return confirm('Delete this product?')">
-                        <i class="fas fa-trash"></i>
-                    </a>
-                </td>
-            </tr>
-            {% empty %}
-            <tr><td colspan="7" class="text-center py-4">No products added yet. Click "Add New Product" to start.</td></tr>
-            {% endfor %}
-        </tbody>
-    </table>
+<!-- Statistics Cards -->
+<div class="stats-cards">
+    <div class="stat-card">
+        <i class="fas fa-box"></i>
+        <div class="stat-number" id="totalProducts">{{ products|length }}</div>
+        <div class="stat-label">Total Products</div>
+    </div>
+    <div class="stat-card">
+        <i class="fas fa-check-circle text-success"></i>
+        <div class="stat-number" id="availableProducts">0</div>
+        <div class="stat-label">Available</div>
+    </div>
+    <div class="stat-card">
+        <i class="fas fa-exclamation-triangle text-warning"></i>
+        <div class="stat-number" id="lowStockProducts">0</div>
+        <div class="stat-label">Low Stock (&lt;10)</div>
+    </div>
+    <div class="stat-card">
+        <i class="fas fa-times-circle text-danger"></i>
+        <div class="stat-number" id="outOfStockProducts">0</div>
+        <div class="stat-label">Out of Stock</div>
+    </div>
 </div>
+
+<!-- Filter Bar -->
+<div class="filter-bar">
+    <div class="filter-group">
+        <label><i class="fas fa-search"></i> Search</label>
+        <input type="text" id="searchInput" placeholder="Product name..." class="form-control">
+    </div>
+    <div class="filter-group">
+        <label><i class="fas fa-tag"></i> Brand</label>
+        <select id="brandFilter" class="form-control">
+            <option value="">All Brands</option>
+            {% for product in products %}
+                <option value="{{ product.brand }}">{{ product.brand }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="filter-group">
+        <label><i class="fas fa-chart-line"></i> Status</label>
+        <select id="statusFilter" class="form-control">
+            <option value="">All</option>
+            <option value="available">Available</option>
+            <option value="unavailable">Unavailable</option>
+        </select>
+    </div>
+    <div class="filter-group">
+        <label><i class="fas fa-boxes"></i> Stock</label>
+        <select id="stockFilter" class="form-control">
+            <option value="">All</option>
+            <option value="low">Low Stock (&lt;10)</option>
+            <option value="normal">Normal Stock (≥10)</option>
+            <option value="out">Out of Stock</option>
+        </select>
+    </div>
+    <div class="filter-group">
+        <label><i class="fas fa-dollar-sign"></i> Price Range</label>
+        <div style="display: flex; gap: 0.5rem;">
+            <input type="number" id="minPrice" placeholder="Min" class="form-control" style="width: 50%;">
+            <input type="number" id="maxPrice" placeholder="Max" class="form-control" style="width: 50%;">
+        </div>
+    </div>
+    <div class="filter-actions">
+        <button class="btn btn-outline-secondary" onclick="clearFilters()">
+            <i class="fas fa-undo-alt"></i> Reset
+        </button>
+    </div>
+</div>
+
+<div class="table-container">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th style="width: 80px;">Image</th>
+                    <th>Name / Highlights</th>
+                    <th class="desktop-only">Brand</th>
+                    <th style="width: 100px;">Price</th>
+                    <th style="width: 80px;">Stock</th>
+                    <th style="width: 110px;">Status</th>
+                    <th style="width: 120px;">Reviews</th>
+                    <th style="width: 100px;">Actions</th>
+                </tr>
+            </thead>
+            <tbody id="productsTableBody">
+                {% for product in products %}
+                <tr data-product-id="{{ product.id }}" 
+                    data-product-name="{{ product.name|lower }}" 
+                    data-brand="{{ product.brand }}" 
+                    data-price="{{ product.price }}"
+                    data-status="{% if product.is_available %}available{% else %}unavailable{% endif %}" 
+                    data-stock="{{ product.stock }}">
+                    <!-- Product Image -->
+                    <td>
+                        {% if product.image and product.image.url %}
+                            <img src="{{ product.image.url }}" 
+                            alt="{{ product.name }}" 
+                            class="product-image"
+                            loading="lazy"
+                            onerror="handleImageError(this)">
+                        {% else %}
+                            <div class="product-image-placeholder">
+                                <i class="fas fa-tv fa-2x"></i>
+                            </div>
+                        {% endif %}
+                    </td>
+                    
+                    <!-- Product Name & Highlights -->
+                    <td>
+                        <div class="product-name" title="{{ product.name }}">
+                            {{ product.name|truncatechars:35 }}
+                        </div>
+                        <!-- Highlights Badge - Click to edit highlights -->
+                        <div class="highlights-badge" onclick="openHighlightsModal({{ product.id }}, '{{ product.name|escapejs }}')">
+                            <i class="fas fa-star"></i>
+                            <span id="highlights-count-{{ product.id }}">0</span> Highlights
+                            <i class="fas fa-edit"></i>
+                        </div>
+                        <small class="d-md-none text-muted d-block mt-1">
+                            {{ product.brand }}
+                        </small>
+                    </td>
+                    
+                    <!-- Brand -->
+                    <td class="desktop-only">{{ product.brand }}</td>
+                    
+                    <!-- Price -->
+                    <td class="fw-bold text-success">₹{{ product.price }}</td>
+                    
+                    <!-- Stock -->
+                    <td>
+                        {% if product.stock <= 0 %}
+                            <span class="stock-out">
+                                <i class="fas fa-times-circle"></i> Out of Stock
+                            </span>
+                        {% elif product.stock < 10 %}
+                            <span class="stock-low">
+                                <i class="fas fa-exclamation-triangle"></i> {{ product.stock }}
+                            </span>
+                        {% else %}
+                            <span class="stock-normal">
+                                <i class="fas fa-check-circle"></i> {{ product.stock }}
+                            </span>
+                        {% endif %}
+                    </td>
+                    
+                    <!-- Status -->
+                    <td>
+                        {% if product.is_available %}
+                            <span class="badge bg-success">
+                                <i class="fas fa-check-circle"></i> Available
+                            </span>
+                        {% else %}
+                            <span class="badge bg-danger">
+                                <i class="fas fa-times-circle"></i> Out of Stock
+                            </span>
+                        {% endif %}
+                    </td>
+                    
+                    <!-- Reviews Summary -->
+                    <td>
+                        <div class="review-summary" onclick="viewProductReviews({{ product.id }}, '{{ product.name|escapejs }}')">
+                            <i class="fas fa-star text-warning"></i>
+                            <span id="rating-{{ product.id }}">0.0</span>
+                            <span class="review-stars" id="stars-{{ product.id }}"></span>
+                            <span class="text-muted" id="review-count-{{ product.id }}">(0)</span>
+                        </div>
+                    </td>
+                    
+                    <!-- Action Buttons -->
+                    <td>
+                        <div class="action-buttons">
+                            <a href="{% url 'admin_product_edit' product.id %}" 
+                               class="btn btn-sm btn-warning" 
+                               title="Edit Product">
+                                <i class="fas fa-edit"></i>
+                                <span class="d-none d-sm-inline"> Edit</span>
+                            </a>
+                            <a href="{% url 'admin_product_delete' product.id %}" 
+                               class="btn btn-sm btn-danger" 
+                               onclick="return confirm('Are you sure you want to delete "{{ product.name }}"? This action cannot be undone.')"
+                               title="Delete Product">
+                                <i class="fas fa-trash"></i>
+                                <span class="d-none d-sm-inline"> Delete</span>
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr id="emptyRow">
+                    <td colspan="8" class="text-center py-5">
+                        <i class="fas fa-box-open fa-3x text-muted mb-3 d-block"></i>
+                        <h5>No Products Found</h5>
+                        <p class="text-muted">Click "Add New Product" to get started.</p>
+                        <a href="{% url 'admin_product_add' %}" class="btn btn-primary mt-2">
+                            <i class="fas fa-plus"></i> Add Your First Product
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Highlights Management Modal -->
+<div id="highlightsModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h5 id="highlightsModalTitle"><i class="fas fa-star" style="color: #ff8c00;"></i> Manage Product Highlights</h5>
+            <button class="close" onclick="closeHighlightsModal()">&times;</button>
+        </div>
+        <div id="highlightsModalBody">
+            <div class="text-center text-muted py-4">
+                <i class="fas fa-spinner fa-spin fa-2x"></i>
+                <p>Loading highlights...</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Reviews Modal -->
+<div id="reviewsModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h5 id="modalProductTitle"><i class="fas fa-star text-warning"></i> Product Reviews</h5>
+            <button class="close" onclick="closeReviewsModal()">&times;</button>
+        </div>
+        <div id="modalReviewsContainer">
+            <div class="text-center text-muted py-4">
+                <i class="fas fa-spinner fa-spin fa-2x"></i>
+                <p>Loading reviews...</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Highlights Management System
+    let currentProductId = null;
+    let currentHighlights = [];
+    
+    // Load highlights from localStorage for a product
+    function loadProductHighlights(productId) {
+        const key = `product_highlights_${productId}`;
+        const stored = localStorage.getItem(key);
+        return stored ? JSON.parse(stored) : [];
+    }
+    
+    // Save highlights to localStorage
+    function saveProductHighlights(productId, highlights) {
+        const key = `product_highlights_${productId}`;
+        localStorage.setItem(key, JSON.stringify(highlights));
+        updateHighlightsCountDisplay(productId, highlights.length);
+    }
+    
+    // Update highlights count in the product table
+    function updateHighlightsCountDisplay(productId, count) {
+        const countSpan = document.getElementById(`highlights-count-${productId}`);
+        if (countSpan) {
+            countSpan.innerText = count;
+        }
+    }
+    
+    // Open highlights management modal
+    function openHighlightsModal(productId, productName) {
+        currentProductId = productId;
+        document.getElementById('highlightsModalTitle').innerHTML = `<i class="fas fa-star" style="color: #ff8c00;"></i> Highlights for ${productName}`;
+        
+        currentHighlights = loadProductHighlights(productId);
+        renderHighlightsModal();
+        
+        document.getElementById('highlightsModal').classList.add('active');
+    }
+    
+    function closeHighlightsModal() {
+        document.getElementById('highlightsModal').classList.remove('active');
+        currentProductId = null;
+        currentHighlights = [];
+    }
+    
+    function renderHighlightsModal() {
+        const container = document.getElementById('highlightsModalBody');
+        
+        if (currentHighlights.length === 0) {
+            container.innerHTML = `
+                <div class="empty-highlights">
+                    <i class="fas fa-lightbulb fa-3x mb-3 d-block" style="color: #ffc107;"></i>
+                    <p>No highlights added yet.</p>
+                    <p class="small text-muted">Add key features that will appear above the product description (like Amazon).</p>
+                </div>
+                <div class="add-highlight-section">
+                    <h6><i class="fas fa-plus-circle"></i> Add New Highlight</h6>
+                    <div class="add-highlight-box">
+                        <input type="text" id="newHighlightInput" placeholder="e.g., 4K Ultra HD Resolution, 120Hz Refresh Rate, Built-in Wi-Fi..." onkeypress="handleHighlightKeyPress(event)">
+                        <button class="btn btn-primary" onclick="addHighlight()">
+                            <i class="fas fa-plus"></i> Add
+                        </button>
+                    </div>
+                </div>
+            `;
+            return;
+        }
+        
+        let highlightsHtml = `
+            <div class="highlights-list-container">
+                <p class="small text-muted mb-2">
+                    <i class="fas fa-info-circle"></i> These highlights will appear above the product description on the product page.
+                </p>
+                <div class="highlights-list">
+        `;
+        
+        currentHighlights.forEach((highlight, index) => {
+            highlightsHtml += `
+                <div class="highlight-item">
+                    <div class="highlight-text">
+                        <i class="fas fa-check-circle"></i> ${escapeHtml(highlight)}
+                    </div>
+                    <div class="highlight-actions">
+                        <button class="btn btn-sm btn-outline-danger" onclick="deleteHighlight(${index})">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+            `;
+        });
+        
+        highlightsHtml += `
+                </div>
+            </div>
+            <div class="add-highlight-section">
+                <h6><i class="fas fa-plus-circle"></i> Add New Highlight</h6>
+                <div class="add-highlight-box">
+                    <input type="text" id="newHighlightInput" placeholder="e.g., 4K Ultra HD Resolution, 120Hz Refresh Rate..." onkeypress="handleHighlightKeyPress(event)">
+                    <button class="btn btn-primary" onclick="addHighlight()">
+                        <i class="fas fa-plus"></i> Add
+                    </button>
+                </div>
+            </div>
+        `;
+        
+        container.innerHTML = highlightsHtml;
+    }
+    
+    function handleHighlightKeyPress(event) {
+        if (event.key === 'Enter') {
+            addHighlight();
+        }
+    }
+    
+    function addHighlight() {
+        const input = document.getElementById('newHighlightInput');
+        const highlightText = input.value.trim();
+        
+        if (!highlightText) {
+            alert('Please enter a highlight');
+            return;
+        }
+        
+        currentHighlights.push(highlightText);
+        saveProductHighlights(currentProductId, currentHighlights);
+        input.value = '';
+        renderHighlightsModal();
+    }
+    
+    function deleteHighlight(index) {
+        if (confirm('Remove this highlight?')) {
+            currentHighlights.splice(index, 1);
+            saveProductHighlights(currentProductId, currentHighlights);
+            renderHighlightsModal();
+        }
+    }
+    
+    // Review System
+    let allReviews = {};
+    
+    // Load all reviews from localStorage
+    function loadAllReviews() {
+        for (let i = 0; i < localStorage.length; i++) {
+            const key = localStorage.key(i);
+            if (key && key.startsWith('product_reviews_')) {
+                const productId = key.replace('product_reviews_', '');
+                const reviews = JSON.parse(localStorage.getItem(key));
+                allReviews[productId] = reviews;
+                updateProductReviewDisplay(productId, reviews);
+            }
+        }
+    }
+    
+    // Update review display for a product
+    function updateProductReviewDisplay(productId, reviews) {
+        if (!reviews || reviews.length === 0) {
+            const ratingSpan = document.getElementById(`rating-${productId}`);
+            const starsSpan = document.getElementById(`stars-${productId}`);
+            const countSpan = document.getElementById(`review-count-${productId}`);
+            if (ratingSpan) ratingSpan.innerText = '0.0';
+            if (starsSpan) starsSpan.innerHTML = '☆☆☆☆☆';
+            if (countSpan) countSpan.innerText = '(0)';
+            return;
+        }
+        
+        const total = reviews.length;
+        const sum = reviews.reduce((acc, review) => acc + review.rating, 0);
+        const avg = (sum / total).toFixed(1);
+        
+        const ratingSpan = document.getElementById(`rating-${productId}`);
+        const starsSpan = document.getElementById(`stars-${productId}`);
+        const countSpan = document.getElementById(`review-count-${productId}`);
+        
+        if (ratingSpan) ratingSpan.innerText = avg;
+        if (starsSpan) starsSpan.innerHTML = getStarDisplay(avg);
+        if (countSpan) countSpan.innerText = `(${total})`;
+    }
+    
+    function getStarDisplay(rating) {
+        const fullStars = Math.floor(rating);
+        const halfStar = rating % 1 >= 0.5;
+        let stars = '★'.repeat(fullStars);
+        if (halfStar) stars += '½';
+        stars += '☆'.repeat(5 - Math.ceil(rating));
+        return stars;
+    }
+    
+    // View reviews for a specific product
+    function viewProductReviews(productId, productName) {
+        const modal = document.getElementById('reviewsModal');
+        document.getElementById('modalProductTitle').innerHTML = `<i class="fas fa-star text-warning"></i> Reviews for ${productName}`;
+        
+        const key = `product_reviews_${productId}`;
+        const stored = localStorage.getItem(key);
+        let reviews = stored ? JSON.parse(stored) : [];
+        
+        const container = document.getElementById('modalReviewsContainer');
+        
+        if (reviews.length === 0) {
+            container.innerHTML = `
+                <div class="text-center text-muted py-4">
+                    <i class="fas fa-comment fa-3x mb-3 d-block"></i>
+                    <p>No reviews yet for this product.</p>
+                </div>
+            `;
+        } else {
+            let reviewsHtml = `
+                <div class="rating-summary mb-4 text-center">
+                    <div class="average-rating">
+                        <div class="display-4 fw-bold">${getAverageRating(reviews)}</div>
+                        <div class="fs-4">${getStarDisplay(getAverageRating(reviews))}</div>
+                        <div class="text-muted">Based on ${reviews.length} reviews</div>
+                    </div>
+                </div>
+                <div class="reviews-list">
+            `;
+            
+            const sortedReviews = [...reviews].sort((a, b) => new Date(b.date) - new Date(a.date));
+            
+            sortedReviews.forEach(review => {
+                reviewsHtml += `
+                    <div class="review-item">
+                        <div class="review-header">
+                            <div class="reviewer-name">
+                                <i class="fas fa-user-circle"></i> ${escapeHtml(review.reviewerName)}
+                                <span class="review-stars-display">${getStarDisplay(review.rating)}</span>
+                            </div>
+                            <div class="review-date">${review.date}</div>
+                        </div>
+                        <div class="review-comment">${escapeHtml(review.comment)}</div>
+                        <div class="review-actions mt-2">
+                            <button class="btn btn-sm btn-outline-primary" onclick="showAdminReplyForm(${productId}, ${review.id})">
+                                <i class="fas fa-reply"></i> Reply as Admin
+                            </button>
+                            <button class="btn btn-sm btn-outline-danger" onclick="deleteReviewFromModal(${productId}, ${review.id})">
+                                <i class="fas fa-trash"></i> Delete
+                            </button>
+                        </div>
+                        <div id="admin-reply-form-${review.id}" class="reply-form" style="display: none;">
+                            <textarea id="reply-text-${review.id}" class="form-control" rows="2" placeholder="Write your reply as admin..."></textarea>
+                            <div class="mt-2">
+                                <button class="btn btn-primary btn-sm" onclick="submitAdminReply(${productId}, ${review.id})">Post Reply</button>
+                                <button class="btn btn-secondary btn-sm" onclick="hideAdminReplyForm(${review.id})">Cancel</button>
+                            </div>
+                        </div>
+                        <div id="replies-${review.id}">
+                            ${renderReplies(review.replies)}
+                        </div>
+                    </div>
+                `;
+            });
+            
+            reviewsHtml += `</div>`;
+            container.innerHTML = reviewsHtml;
+        }
+        
+        modal.classList.add('active');
+    }
+    
+    function getAverageRating(reviews) {
+        if (!reviews.length) return 0;
+        const sum = reviews.reduce((acc, r) => acc + r.rating, 0);
+        return (sum / reviews.length).toFixed(1);
+    }
+    
+    function renderReplies(replies) {
+        if (!replies || replies.length === 0) return '';
+        let html = '';
+        replies.forEach(reply => {
+            html += `
+                <div class="admin-reply">
+                    <strong><i class="fas fa-user-shield"></i> Admin Reply:</strong>
+                    <p class="mb-0 mt-1">${escapeHtml(reply.text)}</p>
+                    <small class="text-muted">${reply.date}</small>
+                </div>
+            `;
+        });
+        return html;
+    }
+    
+    function showAdminReplyForm(productId, reviewId) {
+        const form = document.getElementById(`admin-reply-form-${reviewId}`);
+        if (form) form.style.display = 'block';
+    }
+    
+    function hideAdminReplyForm(reviewId) {
+        const form = document.getElementById(`admin-reply-form-${reviewId}`);
+        if (form) form.style.display = 'none';
+    }
+    
+    function submitAdminReply(productId, reviewId) {
+        const replyText = document.getElementById(`reply-text-${reviewId}`).value.trim();
+        if (!replyText) {
+            alert('Please enter a reply');
+            return;
+        }
+        
+        const key = `product_reviews_${productId}`;
+        const stored = localStorage.getItem(key);
+        let reviews = stored ? JSON.parse(stored) : [];
+        
+        const reviewIndex = reviews.findIndex(r => r.id === reviewId);
+        if (reviewIndex !== -1) {
+            if (!reviews[reviewIndex].replies) reviews[reviewIndex].replies = [];
+            reviews[reviewIndex].replies.push({
+                text: replyText,
+                date: new Date().toISOString().split('T')[0]
+            });
+            localStorage.setItem(key, JSON.stringify(reviews));
+            
+            const productName = document.getElementById('modalProductTitle').innerText.replace('Reviews for ', '');
+            viewProductReviews(productId, productName);
+            updateProductReviewDisplay(productId, reviews);
+        }
+    }
+    
+    function deleteReviewFromModal(productId, reviewId) {
+        if (confirm('Are you sure you want to delete this review?')) {
+            const key = `product_reviews_${productId}`;
+            const stored = localStorage.getItem(key);
+            let reviews = stored ? JSON.parse(stored) : [];
+            reviews = reviews.filter(r => r.id !== reviewId);
+            localStorage.setItem(key, JSON.stringify(reviews));
+            
+            const productName = document.getElementById('modalProductTitle').innerText.replace('Reviews for ', '');
+            viewProductReviews(productId, productName);
+            updateProductReviewDisplay(productId, reviews);
+        }
+    }
+    
+    function closeReviewsModal() {
+        document.getElementById('reviewsModal').classList.remove('active');
+    }
+    
+    function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+    
+    // Filter System
+    function filterProducts() {
+        const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+        const brandFilter = document.getElementById('brandFilter').value;
+        const statusFilter = document.getElementById('statusFilter').value;
+        const stockFilter = document.getElementById('stockFilter').value;
+        const minPrice = parseFloat(document.getElementById('minPrice').value) || 0;
+        const maxPrice = parseFloat(document.getElementById('maxPrice').value) || Infinity;
+        
+        const rows = document.querySelectorAll('#productsTableBody tr');
+        let visibleCount = 0;
+        let availableCount = 0;
+        let lowStockCount = 0;
+        let outOfStockCount = 0;
+        
+        rows.forEach(row => {
+            if (row.id === 'emptyRow') return;
+            
+            const productName = row.getAttribute('data-product-name') || '';
+            const productBrand = row.getAttribute('data-brand') || '';
+            const productStatus = row.getAttribute('data-status') || '';
+            const productStock = parseInt(row.getAttribute('data-stock') || '0');
+            const productPrice = parseFloat(row.getAttribute('data-price') || '0');
+            
+            let matches = true;
+            
+            if (searchTerm && !productName.includes(searchTerm)) matches = false;
+            if (matches && brandFilter && productBrand !== brandFilter) matches = false;
+            if (matches && statusFilter && productStatus !== statusFilter) matches = false;
+            if (matches && stockFilter) {
+                if (stockFilter === 'low' && (productStock >= 10 || productStock <= 0)) matches = false;
+                if (stockFilter === 'normal' && productStock < 10) matches = false;
+                if (stockFilter === 'out' && productStock > 0) matches = false;
+            }
+            if (matches && (productPrice < minPrice || productPrice > maxPrice)) matches = false;
+            
+            row.style.display = matches ? '' : 'none';
+            if (matches) {
+                visibleCount++;
+                if (productStatus === 'available') availableCount++;
+                if (productStock > 0 && productStock < 10) lowStockCount++;
+                if (productStock === 0) outOfStockCount++;
+            }
+        });
+        
+        document.getElementById('totalProducts').innerText = visibleCount;
+        document.getElementById('availableProducts').innerText = availableCount;
+        document.getElementById('lowStockProducts').innerText = lowStockCount;
+        document.getElementById('outOfStockProducts').innerText = outOfStockCount;
+        
+        const emptyRow = document.getElementById('emptyRow');
+        if (emptyRow) emptyRow.style.display = visibleCount === 0 && rows.length > 0 ? '' : 'none';
+    }
+    
+    function clearFilters() {
+        document.getElementById('searchInput').value = '';
+        document.getElementById('brandFilter').value = '';
+        document.getElementById('statusFilter').value = '';
+        document.getElementById('stockFilter').value = '';
+        document.getElementById('minPrice').value = '';
+        document.getElementById('maxPrice').value = '';
+        filterProducts();
+    }
+    
+    // Remove duplicate brand options
+    function removeDuplicateBrands() {
+        const brandSelect = document.getElementById('brandFilter');
+        const seen = new Set();
+        for (let i = 0; i < brandSelect.options.length; i++) {
+            const value = brandSelect.options[i].value;
+            if (value && seen.has(value)) {
+                brandSelect.remove(i);
+                i--;
+            } else if (value) {
+                seen.add(value);
+            }
+        }
+    }
+    
+    // Event listeners
+    document.getElementById('searchInput').addEventListener('keyup', filterProducts);
+    document.getElementById('brandFilter').addEventListener('change', filterProducts);
+    document.getElementById('statusFilter').addEventListener('change', filterProducts);
+    document.getElementById('stockFilter').addEventListener('change', filterProducts);
+    document.getElementById('minPrice').addEventListener('input', filterProducts);
+    document.getElementById('maxPrice').addEventListener('input', filterProducts);
+    
+    // Initialize highlights count for all products
+    function initializeHighlightsCounts() {
+        {% for product in products %}
+            const highlights = loadProductHighlights({{ product.id }});
+            updateHighlightsCountDisplay({{ product.id }}, highlights.length);
+        {% endfor %}
+    }
+    
+    // Fix broken images
+    function handleImageError(img) {
+        img.style.display = 'none';
+        const placeholder = document.createElement('div');
+        placeholder.className = 'product-image-placeholder';
+        placeholder.innerHTML = '<i class="fas fa-tv fa-2x"></i>';
+        img.parentElement.appendChild(placeholder);
+    }
+    
+    document.addEventListener('DOMContentLoaded', function() {
+        removeDuplicateBrands();
+        loadAllReviews();
+        initializeHighlightsCounts();
+        filterProducts();
+        
+        document.querySelectorAll('.product-image').forEach(img => {
+            img.addEventListener('error', function() {
+                handleImageError(this);
+            });
+        });
+    });
+    
+    // Close modals on outside click
+    window.onclick = function(event) {
+        const highlightsModal = document.getElementById('highlightsModal');
+        const reviewsModal = document.getElementById('reviewsModal');
+        if (event.target === highlightsModal) closeHighlightsModal();
+        if (event.target === reviewsModal) closeReviewsModal();
+    }
+</script>
 {% endblock %}

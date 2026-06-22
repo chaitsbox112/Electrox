@@ -1,0 +1,77 @@
+version: '3.8'
+
+services:
+  # MySQL Database Service
+  db:
+    image: mysql:8.0
+    container_name: electronics_mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: electronics_db
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_USER: electronics_user
+      MYSQL_PASSWORD: electronics_pass
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - electronics_network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      timeout: 20s
+      retries: 10
+
+  # Django Application Service
+  web:
+    build: .
+    container_name: electronics_django
+    restart: unless-stopped
+    ports:
+      - "0.0.0.0:8000:8000"
+    volumes:
+      - .:/app
+      - /app/__pycache__
+      - ./media:/app/media
+      - ./static:/app/static
+    environment:
+      - DB_NAME=electronics_db
+      - DB_USER=electronics_user
+      - DB_PASSWORD=electronics_pass
+      - DB_HOST=db
+      - DB_PORT=3306
+      - DEBUG=1
+      - DJANGO_ALLOWED_HOSTS=localhost 127.0.0.1 *
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - electronics_network
+    command: >
+      sh -c "python manage.py migrate &&
+             python manage.py runserver 0.0.0.0:8000"
+
+  # PHPMyAdmin (Optional - for database management)
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin
+    container_name: electronics_phpmyadmin
+    restart: unless-stopped
+    environment:
+      PMA_HOST: db
+      PMA_PORT: 3306
+      PMA_ARBITRARY: 1
+    ports:
+      - "8080:80"
+    depends_on:
+      - db
+    networks:
+      - electronics_network
+
+networks:
+  electronics_network:
+    driver: bridge
+
+volumes:
+  mysql_data:
+  static_volume:
+  media_volume:
